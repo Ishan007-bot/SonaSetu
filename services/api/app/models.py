@@ -22,6 +22,7 @@ def _pk() -> Mapped[uuid.UUID]:
 class Shop(Base):
     __tablename__ = "shops"
     id: Mapped[uuid.UUID] = _pk()
+    synthetic: Mapped[bool] = mapped_column(default=False, server_default="false")
     name: Mapped[str]
     gstin: Mapped[str | None]
     address: Mapped[str | None]
@@ -33,6 +34,7 @@ class Shop(Base):
 class User(Base):
     __tablename__ = "users"
     id: Mapped[uuid.UUID] = _pk()
+    synthetic: Mapped[bool] = mapped_column(default=False, server_default="false")
     shop_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("shops.id"))
     role: Mapped[str | None]
     name: Mapped[str | None]
@@ -43,6 +45,7 @@ class User(Base):
 class Karigar(Base):
     __tablename__ = "karigars"
     id: Mapped[uuid.UUID] = _pk()
+    synthetic: Mapped[bool] = mapped_column(default=False, server_default="false")
     user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     workshop_address: Mapped[str | None]
     gstin: Mapped[str | None]
@@ -53,6 +56,7 @@ class Karigar(Base):
 class Terms(Base):
     __tablename__ = "terms"
     id: Mapped[uuid.UUID] = _pk()
+    synthetic: Mapped[bool] = mapped_column(default=False, server_default="false")
     shop_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("shops.id"))
     karigar_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("karigars.id"))
     process: Mapped[str | None]
@@ -68,6 +72,7 @@ class Terms(Base):
 class Order(Base):
     __tablename__ = "orders"
     id: Mapped[uuid.UUID] = _pk()
+    synthetic: Mapped[bool] = mapped_column(default=False, server_default="false")
     code: Mapped[str | None] = mapped_column(unique=True)
     shop_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("shops.id"))
     karigar_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("karigars.id"))
@@ -115,6 +120,7 @@ class LedgerEntry(Base):
     created_at: Mapped[datetime | None] = mapped_column(server_default="now()")
     prev_hash: Mapped[str] = mapped_column(String(64))
     hash: Mapped[str] = mapped_column(String(64))
+    synthetic: Mapped[bool] = mapped_column(default=False, server_default="false")  # not hashed
 
     def as_dict(self) -> dict:
         return {

@@ -51,6 +51,36 @@ def session(Session):
 
 
 @pytest.fixture
+def api(Session):
+    """TestClient wired to the test database."""
+    from fastapi.testclient import TestClient
+
+    from app.db import get_session
+    from app.main import app
+
+    def override():
+        with Session() as s:
+            yield s
+
+    app.dependency_overrides[get_session] = override
+    yield TestClient(app)
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def karigar_id(Session):
+    from app.models import Karigar, User
+    with Session() as s:
+        user = User(id=uuid.uuid4(), role="karigar", name="Test Karigar", language="bn")
+        s.add(user)
+        s.flush()
+        k = Karigar(id=uuid.uuid4(), user_id=user.id, skills=["filigree"], languages=["bn"])
+        s.add(k)
+        s.commit()
+        return k.id
+
+
+@pytest.fixture
 def shop_id(Session):
     """A fresh shop per test, so every test has its own chain."""
     with Session() as s:

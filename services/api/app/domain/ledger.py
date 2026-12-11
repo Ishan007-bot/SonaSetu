@@ -44,7 +44,7 @@ def compute_hash(prev_hash: str, entry: dict) -> str:
 def append(session: Session, shop_id: uuid.UUID, *, kind: str, gross_mg: int, purity_ppt: int,
            purity_status: str = "declared", order_id: uuid.UUID | None = None,
            photo_id: uuid.UUID | None = None, ref_id: uuid.UUID | None = None,
-           client_created_at: datetime | None = None) -> LedgerEntry:
+           client_created_at: datetime | None = None, synthetic: bool = False) -> LedgerEntry:
     """Append one entry to the shop's chain. The caller commits."""
     if kind not in KINDS:
         raise ValueError(f"unknown kind {kind!r}")
@@ -67,7 +67,7 @@ def append(session: Session, shop_id: uuid.UUID, *, kind: str, gross_mg: int, pu
         "fine_mg": fine_mg(gross_mg, purity_ppt), "purity_status": purity_status,
         "photo_id": photo_id, "ref_id": ref_id, "client_created_at": client_created_at,
     }
-    row = LedgerEntry(**entry, prev_hash=prev, hash=compute_hash(prev, entry))
+    row = LedgerEntry(**entry, prev_hash=prev, hash=compute_hash(prev, entry), synthetic=synthetic)
     session.add(row)
     session.flush()
     events.publish("ledger.appended", row)
