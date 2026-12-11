@@ -1,0 +1,27 @@
+services:
+  db:
+    image: postgres:16
+    environment: { POSTGRES_USER: sonasetu, POSTGRES_PASSWORD: sonasetu, POSTGRES_DB: sonasetu }
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sonasetu"]
+      interval: 3s
+      retries: 20
+  api:
+    build: ./services/api
+    env_file: .env
+    volumes: [blobs:/data/blobs]
+    depends_on:
+      db: { condition: service_healthy }
+    ports: ["8000:8000"]
+  # web (M4) and caddy (M14) are not built yet; start them with `--profile full` once they exist.
+  web:
+    profiles: [full]
+    build: ./apps/web
+    ports: ["5173:80"]
+  caddy:
+    profiles: [full]
+    image: caddy:2
+    ports: ["80:80", "443:443"]
+    volumes: [./Caddyfile:/etc/caddy/Caddyfile, caddy:/data]
+volumes: { pgdata: {}, blobs: {}, caddy: {} }
