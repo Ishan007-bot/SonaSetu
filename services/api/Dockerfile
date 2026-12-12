@@ -7,6 +7,8 @@ RUN mkdir app && touch app/__init__.py && pip install --no-cache-dir ".[dev]"
 # Bake the PaddleOCR recognition model into the image so the demo never downloads at runtime.
 ENV PADDLE_REC_MODEL=en_PP-OCRv4_mobile_rec
 RUN python -c "from paddleocr import TextRecognition; TextRecognition(model_name='en_PP-OCRv4_mobile_rec')"
+# /srv first on the path: the real app package wins over the empty stub pip installed above
+ENV PYTHONPATH=/srv
 COPY app ./app
 COPY alembic.ini .
 COPY alembic ./alembic

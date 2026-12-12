@@ -128,6 +128,7 @@ class LedgerEntryOut(BaseModel):
     created_at: datetime | None
     prev_hash: str
     hash: str
+    client_uuid: uuid.UUID | None = None
 
 
 class VerifyOut(BaseModel):
@@ -153,3 +154,52 @@ class TamperOut(BaseModel):
     gross_mg_before: int
     gross_mg_after: int
     verify: VerifyOut
+
+
+# ---------- issue gold (M4) ----------
+
+class IssueIn(BaseModel):
+    """One ISSUE written on the phone, possibly offline, and synced later."""
+    client_uuid: uuid.UUID = Field(description="Made on the phone; a retried sync sends the same one")
+    client_created_at: datetime = Field(description="When the jeweller sealed it on the phone")
+    gross_mg: int = Field(gt=0, le=10_000_000)
+    purity_ppt: int = Field(ge=1, le=999, examples=[916])
+    photo_id: uuid.UUID | None = None
+    qr_token_seen: str | None = Field(default=None, max_length=64,
+                                      description="Order QR read in the photo on the phone, if any")
+
+
+class IssueOut(BaseModel):
+    order_code: str
+    status: str
+    entry: LedgerEntryOut
+    flags: list[str]
+    duplicate: bool = Field(description="True when this client_uuid was already synced")
+
+
+# ---------- shops and karigars ----------
+
+class ShopOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    name: str
+    address: str | None
+    language: str | None
+    synthetic: bool
+
+
+class KarigarOut(BaseModel):
+    id: uuid.UUID
+    name: str | None
+    languages: list[str] | None
+    skills: list[str] | None
+    workshop_address: str | None
+    synthetic: bool
+
+
+class ShopSummaryOut(BaseModel):
+    shop_id: uuid.UUID
+    gold_out_fine_mg: int = Field(description="Fine gold with karigars on open orders (issued, in progress)")
+    orders_by_status: dict[str, int]
+    due_soon: list[str] = Field(description="Open orders due within 2 days or overdue")
+    ledger_entries: int

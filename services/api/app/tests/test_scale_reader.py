@@ -62,3 +62,15 @@ def test_bad_box_is_rejected():
 def test_decode_rejects_non_images():
     with pytest.raises(ValueError):
         sr.decode_image(b"not an image")
+
+
+def test_reader_a_works_from_any_thread():
+    """The API serves requests on worker threads; reading must work on each of them."""
+    from concurrent.futures import ThreadPoolExecutor
+    rng = np.random.default_rng(11)
+    img, box, _ = render.render_photo(rng, text="19.907", style=_hero_style("lcd"))
+    gray = sr.preprocess(img, box)
+    sr.read_a(gray)                                   # load the model on this thread first
+    for _ in range(2):
+        with ThreadPoolExecutor(1) as ex:             # a fresh thread each time
+            assert ex.submit(sr.read_a, gray).result()[0] == "19.907"

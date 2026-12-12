@@ -121,6 +121,7 @@ class LedgerEntry(Base):
     prev_hash: Mapped[str] = mapped_column(String(64))
     hash: Mapped[str] = mapped_column(String(64))
     synthetic: Mapped[bool] = mapped_column(default=False, server_default="false")  # not hashed
+    client_uuid: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), unique=True)  # not hashed
 
     def as_dict(self) -> dict:
         return {

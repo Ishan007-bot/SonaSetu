@@ -12,10 +12,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db import get_session
-from app.domain import massbalance
-from app.models import Karigar, Order, Shop, Terms
-from app.schemas import (BalanceOut, OrderDetailOut, OrderIn, OrderOut, OrderStatus, StatusIn,
-                         TermsOut)
+from app.domain import ledger, massbalance
+from app.models import Karigar, LedgerEntry, Order, Photo, Shop, Terms
+from app.schemas import (BalanceOut, IssueIn, IssueOut, LedgerEntryOut, OrderDetailOut, OrderIn,
+                         OrderOut, OrderStatus, StatusIn, TermsOut)
 
 router = APIRouter(prefix="/api/orders", tags=["orders"])
 
@@ -110,3 +110,59 @@ def change_status(code: str, body: StatusIn, session: Session = Depends(get_sess
     order.status = body.status
     session.commit()
     return order
+
+
+def _issue_out(order: Order, entry: LedgerEntry, flags: list[str], duplicate: bool) -> IssueOut:
+    return IssueOut(order_code=order.code, status=order.status,
+                    entry=LedgerEntryOut.model_validate(entry), flags=flags, duplicate=duplicate)
+
+
+@router.post("/{code}/issue", response_model=IssueOut)
+def issue_gold(code: str, body: IssueIn, session: Session = Depends(get_session)):
+    """Seal an ISSUE into the shop's ledger (plan.md screen 2; M4).
+
+    Idempotent on client_uuid: the phone may retry a sync any number of times and the entry is
+    appended once. The QR token the phone saw is checked against the order's; a missing or wrong
+    token and a typed weight that differs from the photo's reading are flagged, never blocked.
+    """
+    order = get_order_or_404(session, code)
+    done = session.scalar(select(LedgerEntry).where(LedgerEntry.client_uuid == body.client_uuid))
+    if done is not None:
+        if done.order_id != order.id:
+            raise HTTPException(status_code=409, detail="client_uuid already used for another order")
+        return _issue_out(order, done, [], duplicate=True)
+    if order.status != "draft":
+        raise HTTPException(status_code=409, detail=f"order {code} is {order.status}; only a draft can be issued")
+
+    flags: list[str] = []
+    if body.qr_token_seen is None:
+        flags.append("token_missing")
+    elif body.qr_token_seen != order.qr_token:
+        flags.append("token_mismatch")
+    if body.photo_id is not None:
+        photo = session.get(Photo, body.photo_id)
+        if photo is None:
+            raise HTTPException(status_code=422, detail="photo not found")
+        photo.qr_token_seen = body.qr_token_seen
+        if photo.final_reading_mg is not None and photo.final_reading_mg != body.gross_mg:
+            flags.append("reading_differs")
+            photo.manual_override = True
+        photo.flags = sorted(set(photo.flags or []) | set(flags))
+    else:
+        flags.append("no_photo")
+
+    entry = ledger.append(session, order.shop_id, kind="ISSUE", order_id=order.id,
+                          gross_mg=body.gross_mg, purity_ppt=body.purity_ppt,
+                          purity_status="declared", photo_id=body.photo_id,
+                          client_created_at=body.client_created_at, client_uuid=body.client_uuid)
+    order.status = "issued"
+    try:
+        session.commit()
+    except IntegrityError:                      # the same client_uuid raced in on another request
+        session.rollback()
+        done = session.scalar(select(LedgerEntry).where(LedgerEntry.client_uuid == body.client_uuid))
+        if done is None:
+            raise
+        return _issue_out(get_order_or_404(session, code), done, [], duplicate=True)
+    session.refresh(order)
+    return _issue_out(order, entry, flags, duplicate=False)

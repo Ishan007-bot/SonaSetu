@@ -486,6 +486,9 @@ def classify(cells: list[np.ndarray]) -> tuple[list[int], list[float]]:
     import paddle
     x = np.stack(cells)[:, None].astype(np.float32)
     with _net_lock:
+        # paddle's dynamic-graph mode is per thread; the API answers each request on a worker
+        # thread that may not have it switched on (the second request used to fail here)
+        paddle.disable_static()
         if _net is None:
             _net = paddle.jit.load(MODEL_PATH)
             _net.eval()
