@@ -1,0 +1,160 @@
+// Order card with the QR code. Printed, or shown on a second phone next to the scale pan, so the
+// camera sees the order and the reading in one photo (build.md section 6.2). The full order detail
+// (timeline, balance bar, agent notes) is built in M9.
+import { useGSAP } from "@gsap/react";
+import { useQuery } from "@tanstack/react-query";
+import gsap from "gsap";
+import { QRCodeSVG } from "qrcode.react";
+import { useRef } from "react";
+import { Link, useParams } from "react-router-dom";
+import CountUp from "../components/bits/CountUp";
+import SpotlightCard from "../components/bits/SpotlightCard";
+import TiltedCard from "../components/bits/TiltedCard";
+import { Icon } from "../components/Icon";
+import { daysLeft, StatusChip } from "../components/OrderTile";
+import { GoldReadout } from "../components/GoldReadout";
+import { api, type OrderDetail } from "../lib/api";
+import { mgToGrams } from "../lib/gold";
+import { cleanName, useKarigars, useOutbox } from "../lib/hooks";
+import { useDesktop } from "../lib/media";
+import { useSession } from "../lib/session";
+
+export default function OrderCard() {
+  const { code = "" } = useParams();
+  const session = useSession()!;
+  const q = useQuery({ queryKey: ["order", code], queryFn: () => api.order(code) });
+  const { byId } = useKarigars(session.shopId);
+  const local = useOutbox(session.shopId).find((i) => i.order_code === code);
+  const shine = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const desktop = useDesktop();
+
+  useGSAP(() => {
+    gsap.fromTo(".qr-shine", { xPercent: -120 }, { xPercent: 220, duration: 1.8, ease: "power2.inOut", repeat: -1, repeatDelay: 2.4 });
+  }, { scope: shine, dependencies: [q.data?.qr_token, desktop] });
+  useGSAP(() => {
+    gsap.fromTo(".bal-seg", { scaleX: 0 }, { scaleX: 1, transformOrigin: "0% 50%", stagger: 0.15, duration: 0.9, ease: "expo.out" });
+  }, { scope: bar, dependencies: [q.data?.balance.issued] });
+
+  if (q.isLoading) return <p className="text-muted">Loading {code}…</p>;
+  if (q.isError || !q.data) return <p className="text-bad">Order {code} could not load.</p>;
+  const o = q.data;
+  const due = daysLeft(o.due_date);
+
+  return (
+    <div className="grid gap-5">
+      <Link to="/j" className="inline-flex items-center gap-2 text-muted"><Icon name="back" /> Home</Link>
+
+      {desktop ? (
+        <div className="grid items-center gap-10 lg:grid-cols-[auto_1fr]">
+          <TiltedCard imageWidth="380px" imageHeight="520px" containerWidth="420px" containerHeight="560px" rotateAmplitude={12}
+            scaleOnHover={1.04} showTooltip={false} flipOnClick radius={28} glare={0.4} glareColor="#F1D9A6"
+            backContent={<CardBack />}>
+            <div ref={shine} className="flex h-full flex-col items-center gap-5 bg-ink p-8 text-center text-cream">
+              <p className="label !text-gold-soft/70">Order card</p>
+              <div className="relative overflow-hidden rounded-2xl bg-cream p-3" data-testid="order-qr" data-token={o.qr_token}>
+                <QRCodeSVG value={o.qr_token} size={220} bgColor="#FAF6EE" fgColor="#1C1812" level="M" />
+                <span aria-hidden className="qr-shine pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/70 to-transparent" />
+              </div>
+              <h1 className="text-5xl text-gold">{o.code}</h1>
+              <p className="text-lg">{o.design}</p>
+              <p className="mt-auto text-sm text-cream/55">Click to turn over</p>
+            </div>
+          </TiltedCard>
+          <div className="grid gap-5">
+            <div>
+              <p className="label">{o.process.replace("_", " ")}</p>
+              <h2 className="mt-1 text-4xl">{o.design}</h2>
+              <p className="mt-1 text-lg text-muted">{cleanName(byId.get(o.karigar_id)?.name)}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <StatusChip status={local && local.status !== "synced" && o.status === "draft" ? local.status : o.status} />
+                {due && <span className={`chip ${due.urgent ? "bg-bad text-cream" : "bg-line"}`}>{due.label}</span>}
+              </div>
+            </div>
+            <Balance o={o} barRef={bar} />
+            {o.status === "draft" && !local && (
+              <Link to={`/j/issue?order=${o.code}`} className="btn-gold h-14 w-fit px-8 text-lg"><Icon name="scale" /> Issue gold for {o.code}</Link>
+            )}
+          </div>
+        </div>
+      ) : (
+        <SpotlightCard theme="dark" spotlightColor="rgba(217,164,65,0.45)" intensity={0.4} className="!rounded-[1.6rem] !bg-ink text-cream">
+          <div ref={shine} className="grid gap-5 p-6 sm:grid-cols-[auto_1fr]">
+            <div className="relative mx-auto overflow-hidden rounded-2xl bg-cream p-3" data-testid="order-qr" data-token={o.qr_token}>
+              <QRCodeSVG value={o.qr_token} size={176} bgColor="#FAF6EE" fgColor="#1C1812" level="M" />
+              <span aria-hidden className="qr-shine pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/70 to-transparent" />
+            </div>
+            <div className="min-w-0">
+              <p className="label !text-gold-soft/70">Order card</p>
+              <h1 className="mt-1 text-4xl text-gold">{o.code}</h1>
+              <p className="mt-1 text-lg">{o.design}</p>
+              <p className="text-cream/70">{cleanName(byId.get(o.karigar_id)?.name)} · {o.process.replace("_", " ")}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <StatusChip status={local && local.status !== "synced" && o.status === "draft" ? local.status : o.status} />
+                {due && <span className={`chip ${due.urgent ? "bg-bad text-cream" : "bg-white/10"}`}>{due.label}</span>}
+              </div>
+            </div>
+          </div>
+        </SpotlightCard>
+
+      )}
+      {!desktop && <p className="text-muted">Place this card next to the scale pan. The camera checks it is the right order before the gold is weighed.</p>}
+
+      {!desktop && <Balance o={o} barRef={bar} />}
+
+      {!desktop && o.status === "draft" && !local && (
+        <Link to={`/j/issue?order=${o.code}`} className="btn-gold h-14 text-lg"><Icon name="scale" /> Issue gold for {o.code}</Link>
+      )}
+    </div>
+  );
+}
+
+function CardBack() {
+  return (
+    <div className="flex h-full flex-col gap-4 bg-cream p-8 text-ink">
+      <p className="label">How to use this card</p>
+      {[["1", "Print it, or show it on a second phone."], ["2", "Place it beside the scale pan."], ["3", "Photograph the scale display and the card together."], ["4", "The app checks it is the right order before the gold is sealed."]].map(([n, t]) => (
+        <p key={n} className="flex gap-3 text-lg"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-ink font-display text-gold">{n}</span>{t}</p>
+      ))}
+      <p className="mt-auto text-sm text-muted">Click to turn back</p>
+    </div>
+  );
+}
+
+/** Where this order's gold is: issued, then piece, scrap and loss as one GSAP-drawn bar. */
+function Balance({ o, barRef }: { o: OrderDetail; barRef: React.RefObject<HTMLDivElement | null> }) {
+  const b = o.balance;
+  if (b.issued <= 0) {
+    return <div className="card p-5 text-muted">No gold issued yet. Once it is, this card shows where every milligram is.</div>;
+  }
+  const parts = [
+    { label: "Finished piece", mg: b.piece, color: "#D9A441" },
+    { label: "Scrap returned", mg: b.scrap, color: "#A8761F" },
+    { label: "Recovered by refiner", mg: b.recovered, color: "#2F7A4F" },
+    { label: b.piece > 0 ? "Unexplained" : "Still with the karigar", mg: b.piece > 0 ? b.unexplained : b.issued - b.piece - b.scrap, color: b.piece > 0 ? "#A3332A" : "#3a3227" },
+  ].filter((p) => p.mg > 0);
+  return (
+    <div ref={barRef} className="card grid gap-4 p-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="label">Issued (fine)</p>
+          <GoldReadout mg={b.issued} size={44} />
+        </div>
+        <div className="text-right">
+          <p className="label">Ledger entries</p>
+          <p className="num font-display text-3xl"><CountUp to={o.ledger_entry_count} /></p>
+        </div>
+      </div>
+      <div className="flex h-4 w-full gap-1 overflow-hidden rounded-full bg-line/50">
+        {parts.map((p) => <span key={p.label} className="bal-seg block h-full rounded-full" style={{ width: `${(p.mg / b.issued) * 100}%`, background: p.color }} />)}
+      </div>
+      <ul className="grid gap-1.5 text-sm sm:grid-cols-2">
+        {parts.map((p) => (
+          <li key={p.label} className="flex items-center gap-2"><span className="size-3 rounded-full" style={{ background: p.color }} />
+            <span className="flex-1 text-muted">{p.label}</span><span className="num font-semibold">{mgToGrams(p.mg)} g</span></li>
+        ))}
+      </ul>
+      {b.piece > 0 && <p className="text-sm text-muted">Observed loss {(b.wastage_ppt / 10).toFixed(1)}% · unexplained {(b.unexplained_ppt / 10).toFixed(1)}%{o.terms ? ` · allowance ${(o.terms.wastage_allowance_ppt / 10).toFixed(1)}%` : ""}</p>}
+    </div>
+  );
+}

@@ -1,0 +1,33 @@
+import { lazy, Suspense } from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
+import { AppShell } from "./components/AppShell";
+import { useSession } from "./lib/session";
+import Home from "./pages/Home";
+import Login from "./pages/Login";
+
+// screens loaded on first visit (all are precached by the service worker, so they work offline)
+const IssueGold = lazy(() => import("./pages/issue/IssueGold"));
+const OrderCard = lazy(() => import("./pages/OrderCard"));
+const Outbox = lazy(() => import("./pages/Outbox"));
+const Story = lazy(() => import("./pages/story/Story"));
+
+function Jeweller({ children }: { children: React.ReactNode }) {
+  const session = useSession();
+  if (!session) return <Navigate to="/login" replace />;
+  return <AppShell><Suspense fallback={<p className="text-muted">Loading…</p>}>{children}</Suspense></AppShell>;
+}
+
+export default function App() {
+  const session = useSession();
+  return (
+    <Routes>
+      <Route path="/" element={<Suspense fallback={<div className="min-h-dvh bg-ink" />}><Story /></Suspense>} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/j" element={<Jeweller><Home /></Jeweller>} />
+      <Route path="/j/issue" element={<Jeweller><IssueGold /></Jeweller>} />
+      <Route path="/j/orders/:code" element={<Jeweller><OrderCard /></Jeweller>} />
+      <Route path="/j/outbox" element={<Jeweller><Outbox /></Jeweller>} />
+      <Route path="*" element={<Navigate to={session ? "/j" : "/login"} replace />} />
+    </Routes>
+  );
+}
