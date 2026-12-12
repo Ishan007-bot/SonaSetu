@@ -1,0 +1,15 @@
+{
+  "scale": {
+    "set": "data/synth/scale_eval",
+    "synthetic": true,
+    "n": 100,
+    "reader_a_accuracy": 0.89,
+    "reader_b_accuracy": 0.45,
+    "agreement_rate": 0.4,
+    "accuracy_when_agreed": 1.0,
+    "wrong_accepted": 0,
+    "manual_rate": 0.6,
+    "p95_latency_ms": 1171.8,
+    "evaluated_at": "2026-12-12T11:56:01+00:00"
+  }
+}
