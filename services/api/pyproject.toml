@@ -9,6 +9,11 @@ dependencies = [
   "psycopg[binary]>=3.2",
   "alembic>=1.13",
   "pydantic-settings>=2.4",
+  "python-multipart>=0.0.9",
+  "numpy>=1.26",
+  "opencv-python-headless>=4.9",
+  "paddlepaddle==3.0.0",
+  "paddleocr>=3.0,<4",
 ]
 
 [project.optional-dependencies]

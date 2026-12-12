@@ -1,8 +1,13 @@
 FROM python:3.12-slim
+RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 libgomp1 \
+ && rm -rf /var/lib/apt/lists/*
 WORKDIR /srv
 COPY pyproject.toml .
+RUN mkdir app && touch app/__init__.py && pip install --no-cache-dir ".[dev]"
+# Bake the PaddleOCR recognition model into the image so the demo never downloads at runtime.
+ENV PADDLE_REC_MODEL=en_PP-OCRv4_mobile_rec
+RUN python -c "from paddleocr import TextRecognition; TextRecognition(model_name='en_PP-OCRv4_mobile_rec')"
 COPY app ./app
-RUN pip install --no-cache-dir ".[dev]"
 COPY alembic.ini .
 COPY alembic ./alembic
 EXPOSE 8000
