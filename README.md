@@ -11,7 +11,8 @@ What we build and why: `../plan.md`. How we build it: `../build.md`.
 | M1 Repo, compose, DB, units, ledger + verify + tamper | Done |
 | M2 Orders, terms, mass balance, hero order seed | Done |
 | M3 Scale reader A + B + agreement, weigh-in API, manual path | Done (synthetic photos; real photos pending) |
-| M4 onward | Not started |
+| M4 Installable app shell, Issue gold (camera + QR check), offline outbox, motion system | Done |
+| M5 onward | Not started |
 
 ## Run it
 
@@ -30,6 +31,19 @@ docker compose exec api python -m ml.scale_ocr.make_eval_set       # 100 synthet
 docker compose exec api python -m ml.eval.eval_scale --show-errors # metrics -> ml/eval/results.json
 docker compose exec api python -m ml.scale_ocr.check_segmentation --n 300   # digit-cutting diagnostic
 ```
+
+# M4 web app (needs Node 22; the API must be running)
+cd apps/web
+npm install
+npm run dev          # http://localhost:5173, /api proxied to :8000
+npm run typecheck && npm test && npm run build
+npm run e2e          # Playwright: offline issue + sync (M4 acceptance) and fake-camera issue
+cd ../..
+docker compose exec api python -m data.synth.issue_photo --code A-1043 --reading 19.907
+                     # renders a scale + order-card photo to data/synth/issue_photos/ for gallery testing
+```
+
+Demo login: role Jeweller, any phone number, OTP `246810`.
 
 Run module scripts with `python -m` from `/srv` (the default working directory).
 
@@ -75,6 +89,39 @@ reading matches `^\d{1,4}\.\d{2,3}$` and B read exactly the same string; otherwi
 **Real photos.** Put them in `data/collected/scale/` with a `labels.csv`
 (`path,reading,scale_model,box_x,box_y,box_w,box_h`). Training adds them automatically; evaluate with
 `python -m ml.eval.eval_scale --set data/collected/scale --split test` (split by scale model, 70/15/15).
+
+## M4 endpoints
+
+| Method | Path | What |
+|---|---|---|
+| POST | `/api/orders/{code}/issue` | `{client_uuid, client_created_at, gross_mg, purity_ppt, photo_id?, qr_token_seen?}` → seals the ISSUE ledger entry, order goes draft → issued. Same `client_uuid` again returns the first entry with `duplicate: true` (safe offline retries). Flags: `token_missing`, `token_mismatch`, `reading_differs`, `no_photo` |
+| GET | `/api/shops` | shops |
+| GET | `/api/shops/{id}/karigars` | karigars working with the shop |
+| GET | `/api/shops/{id}/summary` | gold out (fine mg), orders by status, orders due within 2 days |
+
+**Web app** (`apps/web`, build.md §8): Vite + React 19 + TypeScript + Tailwind v4, installable PWA with a custom
+service worker (`src/sw.ts`). Issue gold is a 4-step flow: order → photo of scale with order card (live QR check) →
+reading (auto-accepted only when both readers agree, otherwise typed) → seal. Every seal goes to the Dexie outbox
+first (`src/lib/outbox.ts`) and syncs photo → confirm → issue when online, also via Background Sync.
+
+**Story page** `/` (public, for the jury): a scroll-driven walk through order A-1042. Hero on Vanta WAVES (molten
+gold) → language band (ScrollVelocity) → § 01 problem cards stacked by a pinned ScrollTrigger → § 02 paper slip that
+turns into a sealed entry (TiltedCard) → § 03 pinned journey: a gold thread drawn with DrawSVG, a bead on a
+MotionPath, a Counter rolling 18.235 → 1.185 → 0.565 g → § 04 tamper demo (blocks seal, one is edited, the chain
+breaks) → § 05 languages → § 06 offline/online → § 07 impact → closing band on Vanta FOG.
+
+**Two layouts** (build.md §8.1): phone (< 1024 px) has a header and bottom tab bar; laptop has a sidebar with a
+sliding GSAP pill and live ledger-chain status, a bento home (gold out, KPIs, status bar, chain tile, due soon,
+order grid with Flip filters), a two-column Issue gold with a live receipt, and a tilt-and-flip order card.
+
+**Motion** (build.md §8.1): Lenis smooth scroll driven by the GSAP ticker; GSAP (ScrollTrigger, SplitText, DrawSVG,
+MotionPath, Flip); Vanta FOG and WAVES (lazy chunk, stopped when off screen or the tab is hidden); React Bits in
+`src/components/bits/` (CountUp, Counter, DecryptedText, ShinyText, GradientText, SplitText, BlurText, ScrollReveal,
+ScrollVelocity, SpotlightCard, TiltedCard, GlareHover, StarBorder, Stepper, AnimatedList, ClickSpark, Magnet,
+AnimatedContent, Noise), fetched with `npm run bits`. System reduced-motion or the in-app toggle turns it all down.
+`npm run shots` / `npm run shots:app` capture laptop and phone screenshots into `e2e/screens/` (dev server running).
+
+Docker: `docker compose --profile full up -d --build web` serves the built app with nginx on :5173 (Dockerfile written, not yet built here).
 
 ## Rules the code enforces
 

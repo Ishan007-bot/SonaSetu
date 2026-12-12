@@ -7,3 +7,7 @@ __pycache__/
 node_modules/
 dist/
 data/collected/
+test-results/
+playwright-report/
+apps/web/e2e/screens/
+data/synth/issue_photos/

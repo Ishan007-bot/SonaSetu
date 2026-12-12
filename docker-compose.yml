@@ -11,7 +11,7 @@ services:
     build: ./services/api
     env_file: .env
     # app is mounted in development so code and newly trained models apply without a rebuild
-    volumes: [blobs:/data/blobs, ./data:/srv/data, ./ml:/srv/ml, ./services/api/app:/srv/app]
+    volumes: [blobs:/data/blobs, ./data:/srv/data, ./ml:/srv/ml, ./services/api/app:/srv/app, ./services/api/alembic:/srv/alembic]
     depends_on:
       db: { condition: service_healthy }
     ports: ["8000:8000"]
