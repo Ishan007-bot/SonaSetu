@@ -5,7 +5,7 @@
     "response_format": {
       "type": "json_object"
     },
-    "provisioned_at": "2026-12-13T09:31:46+00:00",
+    "provisioned_at": "2026-12-13T18:06:54+00:00",
     "smoke_answer": "{\"intent\":\"confirm_weight\",\"order_code\":\"A-1042\",\"weight_g\":19.907,\"delay_days\":null,\"language\":\"hi\",\"confidence\":0.95,\"reply_text\":\"A-1042, 19.907 ग्राम, सही है?\"}"
   },
   "order": {
@@ -14,7 +14,7 @@
     "response_format": {
       "type": "json_object"
     },
-    "provisioned_at": "2026-12-13T09:52:41+00:00",
+    "provisioned_at": "2026-12-13T18:06:59+00:00",
     "smoke_answer": "{\"tool_calls\": [{\"tool\": \"get_order\", \"args\": {\"order_code\": \"A-1042\"}, \"why\": \"read the order before acting\"}], \"final\": null}"
   }
 }
