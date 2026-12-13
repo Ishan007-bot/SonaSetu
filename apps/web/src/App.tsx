@@ -13,6 +13,7 @@ const Compliance = lazy(() => import("./pages/Compliance"));
 const VoiceLab = lazy(() => import("./pages/voice/VoiceLab"));
 const Story = lazy(() => import("./pages/story/Story"));
 const Control = lazy(() => import("./pages/control/Control"));
+const KarigarSim = lazy(() => import("./pages/ksim/KarigarSim"));
 
 function Jeweller({ children }: { children: React.ReactNode }) {
   const session = useSession();
@@ -27,6 +28,7 @@ export default function App() {
       <Route path="/" element={<Suspense fallback={<div className="min-h-dvh bg-ink" />}><Story /></Suspense>} />
       <Route path="/login" element={<Login />} />
       <Route path="/control" element={<Suspense fallback={<div className="min-h-dvh bg-ink" />}><Control /></Suspense>} />
+      <Route path="/k-sim" element={<Suspense fallback={<div className="min-h-dvh bg-ink" />}><KarigarSim /></Suspense>} />
       <Route path="/j" element={<Jeweller><Home /></Jeweller>} />
       <Route path="/j/issue" element={<Jeweller><IssueGold /></Jeweller>} />
       <Route path="/j/orders/:code" element={<Jeweller><OrderCard /></Jeweller>} />

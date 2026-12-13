@@ -150,6 +150,21 @@ function CardBack() {
   );
 }
 
+/** The karigar's own word on the gold issued (M8): a voice "yes" from the karigar phone. */
+function KarigarWord({ c }: { c: NonNullable<OrderDetail["karigar_confirmation"]> }) {
+  const look = {
+    confirmed: ["bg-ok/10 text-ok", "shield", "Karigar confirmed the weight"],
+    disputed: ["bg-warn/10 text-warn", "alert", "Karigar says the weight is different"],
+    waiting: ["bg-gold/10 text-gold-deep", "clock", "Waiting for the karigar's voice confirmation"],
+  }[c.status] as [string, string, string];
+  return (
+    <p className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold ${look[0]}`} data-testid="karigar-word" data-state={c.status}>
+      <Icon name={look[1]} className="size-4" />{look[2]}
+      <span className="ml-auto font-mono text-xs opacity-80">entry #{c.entry_seq}{c.method ? ` · ${c.method}` : ""}</span>
+    </p>
+  );
+}
+
 /** Where this order's gold is: issued, then piece, scrap and loss as one GSAP-drawn bar. */
 function Balance({ o, barRef }: { o: OrderDetail; barRef: React.RefObject<HTMLDivElement | null> }) {
   const b = o.balance;
@@ -183,6 +198,7 @@ function Balance({ o, barRef }: { o: OrderDetail; barRef: React.RefObject<HTMLDi
             <span className="flex-1 text-muted">{p.label}</span><span className="num font-semibold">{mgToGrams(p.mg)} g</span></li>
         ))}
       </ul>
+      {o.karigar_confirmation && <KarigarWord c={o.karigar_confirmation} />}
       {b.piece > 0 && <p className="text-sm text-muted">Observed loss {(b.wastage_ppt / 10).toFixed(1)}% · unexplained {(b.unexplained_ppt / 10).toFixed(1)}%{o.terms ? ` · allowance ${(o.terms.wastage_allowance_ppt / 10).toFixed(1)}%` : ""}</p>}
     </div>
   );

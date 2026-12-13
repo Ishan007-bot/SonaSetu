@@ -192,6 +192,10 @@ function Sidebar() {
           <Icon name="grid" className="size-5 text-gold" />
           <span><span className="block font-semibold">Control Room</span><span className="block text-xs text-cream/50">Agents live, for the jury</span></span>
         </Link>
+        <Link to="/k-sim" className="flex items-center gap-3 rounded-2xl border border-white/15 px-3 py-3 text-cream hover:bg-white/10" data-testid="open-ksim">
+          <Icon name="phone" className="size-5 text-gold" />
+          <span><span className="block font-semibold">Karigar phone</span><span className="block text-xs text-cream/50">Voice-note simulator</span></span>
+        </Link>
         <ChainStatus shopId={session.shopId} />
         <div className="flex items-center gap-2">
           <button className="btn h-11 flex-1 border border-white/15 text-sm text-cream/80 hover:bg-white/10"
@@ -253,6 +257,9 @@ function PhoneHeader() {
         </Link>
         <div className="flex items-center gap-1">
           <SyncChip />
+          <Link to="/k-sim" className="grid size-11 place-items-center rounded-full text-muted hover:bg-white" aria-label="Karigar phone">
+            <Icon name="phone" className="size-5" />
+          </Link>
           <Link to="/control" className="grid size-11 place-items-center rounded-full text-muted hover:bg-white" aria-label="Control Room">
             <Icon name="grid" className="size-5" />
           </Link>

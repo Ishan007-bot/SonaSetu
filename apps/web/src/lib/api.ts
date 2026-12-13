@@ -17,6 +17,7 @@ export interface Balance {
 export interface OrderDetail extends Order {
   terms: { wastage_allowance_ppt: number; sweepings_owner: string } | null;
   balance: Balance; ledger_entry_count: number;
+  karigar_confirmation: { status: "confirmed" | "disputed" | "waiting"; entry_seq: number; at: string | null; method: string | null } | null;
 }
 export interface ShopSummary {
   shop_id: string; gold_out_fine_mg: number; orders_by_status: Record<string, number>;
@@ -223,4 +224,45 @@ export const control = {
     call<{ verify: { ok: boolean; broken_at_seq?: number } }>("/api/control-room/tamper", admin(key, { shop_id: shopId, seq, delta_mg: deltaMg })),
   restore: (key: string, shopId: string, seq: number) =>
     call<{ verify: { ok: boolean } }>("/api/control-room/restore", admin(key, { shop_id: shopId, seq })),
+};
+
+// ---------------------------------------------------------------- Karigar simulator (M8, build.md 9.1)
+export interface SimMessage {
+  id: string; direction: "in" | "out"; to: string | null; template: string | null; text: string;
+  transcript: string | null; language: string | null; voice: boolean; heard_by: string | null; status: string | null;
+  order_code: string | null; has_audio: boolean; awaits: "confirm_entry" | "confirm_dispute" | null;
+  created_at: string | null; delivered_at: string | null;
+}
+export interface SimWaiting { await: "confirm_entry" | "confirm_dispute"; order_code: string | null }
+export interface SimKarigar {
+  id: string; name: string | null; languages: string[]; skills: string[]; waiting: SimWaiting | null; unread: number;
+}
+export interface SimThread {
+  karigar: { id: string; name: string | null; languages: string[]; language: string };
+  speech: { engine: string; stt: boolean; tts: boolean; reason: string | null };
+  waiting: SimWaiting | null;
+  messages: SimMessage[];
+}
+export interface SimSample { id: string; lang: VoiceLang; text: string; say: string }
+export interface SimResult {
+  need_transcript?: boolean; reason?: string; seconds?: number;
+  inbound?: SimMessage; reply?: SimMessage; mode?: AgentMode; run_id?: string;
+  intent?: VoiceIntentOut & { reply_text?: string };
+  confirmation?: { id: string; status: "confirmed" | "disputed"; order_code: string | null; entry_seq: number } | null;
+  candidates?: NumberCandidate[]; guard?: string[];
+}
+
+export const ksim = {
+  karigars: (shopId: string) => call<SimKarigar[]>(`/api/karigar-sim/karigars?shop_id=${shopId}`),
+  thread: (karigarId: string) => call<SimThread>(`/api/karigar-sim/${karigarId}/thread`),
+  samples: () => call<SimSample[]>("/api/karigar-sim/samples"),
+  audioUrl: (messageId: string) => `/api/karigar-sim/messages/${messageId}/audio`,
+  send: (karigarId: string, q: { text?: string; audio?: Blob | null; deviceTranscript?: string; lang?: string }) => {
+    const f = new FormData();
+    if (q.text) f.append("text", q.text);
+    if (q.audio) f.append("audio", q.audio, "note.webm");
+    if (q.deviceTranscript) f.append("device_transcript", q.deviceTranscript);
+    if (q.lang) f.append("lang", q.lang);
+    return call<SimResult>(`/api/karigar-sim/${karigarId}/inbound`, { method: "POST", body: f });
+  },
 };

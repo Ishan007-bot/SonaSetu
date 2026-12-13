@@ -16,9 +16,9 @@ import { VantaFog } from "../motion/VantaFog";
 
 const ROLES = [
   { key: "jeweller", title: "Jeweller or munim", text: "Issue gold, receive returns, settle", ready: true, icon: "store" },
-  { key: "karigar", title: "Karigar", text: "Voice notes on WhatsApp", ready: false, when: "M8", icon: "user" },
+  { key: "karigar", title: "Karigar", text: "Voice notes on WhatsApp (phone simulator)", ready: true, go: "/k-sim", icon: "user" },
+  { key: "control", title: "Control Room", text: "Live agents and the ledger chain", ready: true, go: "/control", icon: "link" },
   { key: "refiner", title: "Refiner", text: "Upload lot slips", ready: false, when: "M10", icon: "scale" },
-  { key: "control", title: "Control Room", text: "Live agents and the ledger chain", ready: false, when: "M7", icon: "link" },
 ] as const;
 
 const FACTS = [
@@ -105,15 +105,15 @@ export default function Login() {
             {ROLES.map((r) => (
               <SpotlightCard key={r.key} theme="dark" spotlightColor="rgba(217,164,65,0.4)" intensity={0.35}
                 className={`reveal !rounded-[1.25rem] ${r.ready ? "" : "opacity-60"}`}>
-                <button disabled={!r.ready} onClick={() => setStep("phone")} data-testid={`role-${r.key}`}
+                <button disabled={!r.ready} onClick={() => ("go" in r ? navigate(r.go) : setStep("phone"))} data-testid={`role-${r.key}`}
                   className="flex w-full items-center gap-4 p-4 text-left disabled:cursor-not-allowed">
                   <span className="grid size-12 place-items-center rounded-2xl bg-gold/15 text-gold"><Icon name={r.icon} /></span>
                   <span className="flex-1">
                     <span className="block font-semibold">{r.title}</span>
                     <span className="block text-sm text-cream/65">{r.text}</span>
                   </span>
-                  {r.ready ? <Icon name="arrow" className="size-5 text-gold" />
-                    : <span className="chip bg-white/10 text-xs text-cream/70">Coming in {r.when}</span>}
+                  {r.ready || !("when" in r) ? <Icon name="arrow" className="size-5 text-gold" />
+                    : <span className="chip bg-white/10 text-xs text-cream/70">Coming in {"when" in r ? r.when : ""}</span>}
                 </button>
               </SpotlightCard>
             ))}
