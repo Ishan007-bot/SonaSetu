@@ -13,9 +13,10 @@ What we build and why: `../plan.md`. How we build it: `../build.md`.
 | M3 Scale reader A + B + agreement, weigh-in API, manual path | Done (synthetic photos; real photos pending) |
 | M4 Installable app shell, Issue gold (camera + QR check), offline outbox, motion system | Done |
 | M5 Rule 55 delivery challan PDF, ITC-04 Table 4 / 5A export, `/j/compliance` | Done (codes and rates to be confirmed by a CA) |
-| M6 Speech adapter, number normaliser, Voice Intent Agent (Lyzr), `/j/voice` | Done for text (20/20 live Lyzr); recorded-audio acceptance waits for a Sarvam key and 20 recordings |
+| M6 Speech adapter, number normaliser, Voice Intent Agent (Lyzr), `/j/voice` | Done for text (20/20 live Lyzr) and Sarvam speech (20/20 when Sarvam speaks the prompts and hears them back); the recorded-audio acceptance still needs 20 human recordings |
 | M7 Tool API, Order Agent on Lyzr, Control Room trace (`/control`) | Done (live on Lyzr gpt-4o; tool calls relayed by the API until a public URL exists) |
-| M8 onward | Not started |
+| M8 Karigar channel: simulator (`/k-sim`), inbound voice notes, confirmations, spoken receipts | Done (live on Lyzr and Sarvam) |
+| M9 onward | Not started |
 
 ## Run it
 
@@ -200,6 +201,10 @@ Record the 20 notes on `/j/voice` → "Acceptance set" (each speaker ticks conse
 and the four-step pipeline (Heard → Numbers → Agent → Reply) drawn along a gold rail, with the agent mode chip,
 confidence ring, weight readout and the ledger check.
 
+**Rough speech check (not the M6 acceptance):** `docker compose exec api python -m ml.eval.tts_loop` has Sarvam
+speak each of the 20 prompts, hear them back with no language hint, and run the agent. A machine voice is far
+cleaner than a karigar on a phone, so real recordings will score lower.
+
 ## M7 endpoints
 
 | Method | Path | What |
@@ -236,6 +241,39 @@ run); the order map (GSAP Flip moves a card between columns when its status chan
 works); queued messages; the ledger chain (new blocks drop in, the head hash decrypts, tamper shakes the block and
 draws a red break line, restore). A demo form issues gold to a draft order from the laptop. Admin unlock (the
 `ADMIN_KEY`, kept for the browser session) enables the mode switch and the tamper demo.
+
+## M8 endpoints
+
+| Method | Path | What |
+|---|---|---|
+| GET | `/api/karigar-sim/karigars?shop_id` | karigars with orders in the shop, what each is asked, unread count |
+| GET | `/api/karigar-sim/{karigar_id}/thread` | the chat (our messages and their notes); marks ours delivered |
+| POST | `/api/karigar-sim/{karigar_id}/inbound` | form: `audio` and/or `text`, `lang`, `device_transcript` (what the phone heard) |
+| GET | `/api/karigar-sim/messages/{id}/audio` | the karigar's note as WAV, or our reply spoken by Sarvam (cached); 503 without a key |
+| GET | `/api/karigar-sim/samples` | six ready notes (hi, bn, kn) for a noisy room |
+
+`GET /api/orders/{code}` now carries `karigar_confirmation` (confirmed / disputed / waiting, with the entry number).
+
+**How a note is handled.** Our last message to a karigar can wait for an answer: the issue notice waits for a
+yes to the weight. The note goes through the same path real WhatsApp will use: `voice.received` → the Voice Intent
+Agent, told which question it answers (`REPLYING_TO`) → the ledger. A yes confirms the ISSUE entry (a `confirmations`
+row; the jeweller is told). A different weight is read back first ("you say 19.800 g, the ledger says 18.235 g:
+is that right?"); only a yes to that logs a dispute. A no asks "how many grams?", and only a weight answers that.
+A plain one-word yes or no is decided by the question we asked, not by the model, and the run notes it. Delay,
+progress, payment and other notes are acknowledged in the karigar's language and passed to the jeweller in English.
+Every reply is a template with code-filled figures.
+
+**Speech.** With `SARVAM_API_KEY` set, Sarvam hears the note and speaks the reply (cached per text). If Sarvam hears
+nothing, the phone's transcript is used, or the screen asks for the words. Without a key the simulator uses the phone: Chrome's speech recogniser (it sends audio to Google; the screen says so) for what was
+said, and the device's voices for the receipt. If nothing heard the note, the screen asks the user to type it.
+
+**Web:** `/k-sim` (sidebar "Karigar phone", the phone icon in the header, or "Karigar" on the sign-in screen;
+`?shop=<id>&k=<karigar id>`). A phone frame in SonaSetu's own styling: the chat is a React Bits AnimatedList (bubbles
+pop in, the list scrolls to the newest); hold the mic to record (the GSAP waveform follows the microphone); voice
+notes have a transcript toggle and play back; replies have a Listen button and are spoken automatically; ready-note
+chips; a banner while we wait for an answer. On a laptop, Vanta fog behind the phone and a side panel that draws
+the last note step by step on a GSAP rail (heard → understood, with the Lyzr/fallback chip → ledger → spoken reply).
+The order card shows the karigar's confirmation.
 
 ## Rules the code enforces
 
