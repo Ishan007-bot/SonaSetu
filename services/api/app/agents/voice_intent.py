@@ -18,7 +18,7 @@ from app import events
 from app.agents import fallbacks, lyzr_client
 from app.agents.contracts import VoiceIntent
 from app.ml import numbers
-from app.models import AgentRun, AgentStep, LedgerEntry, Order
+from app.models import AgentRun, AgentStep, LedgerEntry, Order, Shop
 
 OPEN_STATUSES = ("issued", "in_progress", "returned", "draft")
 # what the speaker is most likely confirming: the last gold movement on the order
@@ -111,7 +111,8 @@ def understand(session: Session, *, transcript: str, shop_id: uuid.UUID, lang: s
     orders = orders if orders is not None else order_context(session, shop_id, karigar_id, order_code)
     message = build_message(transcript, lang, speaker, orders)
     run = AgentRun(id=uuid.uuid4(), agent="voice_intent", trigger=trigger,
-                   order_id=None, input=message, mode=None, ok=None,
+                   order_id=None, input=message, mode=None, ok=None, status="done",
+                   shop_id=shop_id if session.get(Shop, shop_id) is not None else None,   # eval uses a made-up id
                    started_at=datetime.now(timezone.utc))
     session.add(run)
     session.flush()
@@ -142,7 +143,10 @@ def understand(session: Session, *, transcript: str, shop_id: uuid.UUID, lang: s
         session.add(AgentStep(run_id=run.id, tool=tool, args=args, result=result))
     session.commit()
     events.publish("agent.run", {"run_id": str(run.id), "agent": "voice_intent", "mode": res.mode,
-                                 "intent": data["intent"], "order_code": code})
+                                 "intent": data["intent"], "order_code": code, "status": "done",
+                                 "shop_id": str(run.shop_id) if run.shop_id else None, "ok": run.ok,
+                                 "trigger": trigger, "latency_ms": run.latency_ms,
+                                 "summary": f"{data['intent']}: {data.get('reply_text', '')}"})
     return {"run_id": str(run.id), "mode": res.mode, "error": res.error, "latency_ms": run.latency_ms,
             "agent_ms": res.latency_ms, "intent": data, "guard": notes,
             "candidates": message["NUMBER_CANDIDATES"], "delay_days": message["DELAY_DAYS"],

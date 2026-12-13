@@ -241,6 +241,9 @@ class AgentRun(Base):
     latency_ms: Mapped[int | None]
     ok: Mapped[bool | None]
     started_at: Mapped[datetime | None] = mapped_column(server_default="now()")
+    shop_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("shops.id"))
+    status: Mapped[str | None] = mapped_column(default="done")
+    finished_at: Mapped[datetime | None]
 
 
 class AgentStep(Base):
@@ -251,6 +254,8 @@ class AgentStep(Base):
     args: Mapped[dict | None] = mapped_column(JSONB)
     result: Mapped[dict | None] = mapped_column(JSONB)
     at: Mapped[datetime | None] = mapped_column(server_default="now()")
+    mode: Mapped[str | None]
+    ok: Mapped[bool | None]
 
 
 class Followup(Base):
@@ -260,6 +265,50 @@ class Followup(Base):
     due_at: Mapped[datetime | None]
     purpose: Mapped[str | None]
     done: Mapped[bool | None] = mapped_column(default=False)
+    run_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("agent_runs.id"))
+    created_at: Mapped[datetime | None] = mapped_column(server_default="now()")
+
+
+class Message(Base):
+    __tablename__ = "messages"
+    id: Mapped[uuid.UUID] = _pk()
+    shop_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("shops.id"))
+    order_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("orders.id"))
+    karigar_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("karigars.id"))
+    run_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("agent_runs.id"))
+    to_party: Mapped[str | None]
+    channel: Mapped[str | None] = mapped_column(default="sim")
+    language: Mapped[str | None]
+    template: Mapped[str | None]
+    text: Mapped[str | None]
+    voice: Mapped[bool | None] = mapped_column(default=True)
+    status: Mapped[str | None] = mapped_column(default="queued")
+    created_at: Mapped[datetime | None] = mapped_column(server_default="now()")
+
+
+class Proposal(Base):
+    __tablename__ = "proposals"
+    id: Mapped[uuid.UUID] = _pk()
+    shop_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("shops.id"))
+    order_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("orders.id"))
+    run_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("agent_runs.id"))
+    kind: Mapped[str | None]
+    payload: Mapped[dict | None] = mapped_column(JSONB)
+    reason: Mapped[str | None]
+    status: Mapped[str | None] = mapped_column(default="pending")
+    created_at: Mapped[datetime | None] = mapped_column(server_default="now()")
+    decided_at: Mapped[datetime | None]
+
+
+class Handoff(Base):
+    __tablename__ = "handoffs"
+    id: Mapped[uuid.UUID] = _pk()
+    shop_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("shops.id"))
+    order_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("orders.id"))
+    run_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("agent_runs.id"))
+    reason: Mapped[str | None]
+    status: Mapped[str | None] = mapped_column(default="open")
+    created_at: Mapped[datetime | None] = mapped_column(server_default="now()")
 
 
 class PassportConsent(Base):

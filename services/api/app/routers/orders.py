@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app import events
 from app.db import get_session
 from app.domain import challan as challans
 from app.domain import ledger, massbalance
@@ -62,6 +63,9 @@ def create_order(body: OrderIn, session: Session = Depends(get_session)):
                   status="draft", qr_token=secrets.token_urlsafe(12))
     session.add(order)
     try:
+        session.flush()
+        events.publish_after_commit(session, "order.created", {"order_id": str(order.id), "code": order.code,
+                                                               "shop_id": str(order.shop_id), "status": "draft"})
         session.commit()
     except IntegrityError:
         session.rollback()
@@ -109,6 +113,8 @@ def change_status(code: str, body: StatusIn, session: Session = Depends(get_sess
                             detail=f"cannot go from {order.status} to {body.status}; "
                                    f"allowed: {', '.join(allowed)}")
     order.status = body.status
+    events.publish_after_commit(session, "order.status", {"order_id": str(order.id), "code": order.code,
+                                                          "shop_id": str(order.shop_id), "status": body.status})
     session.commit()
     return order
 
@@ -160,6 +166,8 @@ def issue_gold(code: str, body: IssueIn, session: Session = Depends(get_session)
                               purity_status="declared", photo_id=body.photo_id,
                               client_created_at=body.client_created_at, client_uuid=body.client_uuid)
         order.status = "issued"
+        events.publish_after_commit(session, "order.status", {"order_id": str(order.id), "code": order.code,
+                                                              "shop_id": str(order.shop_id), "status": "issued"})
         challans.create_for_entry(session, entry)   # Rule 55 challan travels with the gold (build.md 5.6)
         session.commit()
     except IntegrityError:                      # the same client_uuid raced in on another request

@@ -18,3 +18,32 @@ class VoiceIntent(BaseModel):
     language: Literal["hi", "bn", "kn", "ta", "en"] = "hi"
     confidence: float = Field(ge=0, le=1)
     reply_text: str = Field(min_length=1, max_length=400)
+
+
+# ---------------------------------------------------------------- Order Agent (build.md 7.4), one turn at a time
+class ToolCall(BaseModel):
+    tool: str = Field(min_length=3, max_length=40)
+    args: dict = Field(default_factory=dict)
+    why: str = Field(default="", max_length=300)
+
+
+class ActionNote(BaseModel):
+    tool: str
+    why: str = ""
+
+
+class OrderFinal(BaseModel):
+    summary: str = Field(min_length=1, max_length=600)
+    actions: list[ActionNote] = Field(default_factory=list)
+    next_check_hours: int = Field(default=24, ge=0, le=24 * 30)
+    needs_human: bool = False
+
+
+class OrderTurn(BaseModel):
+    """Either ask for tools (at most 4 per turn) or finish. The loop in order_agent.py runs the tools."""
+    tool_calls: list[ToolCall] = Field(default_factory=list, max_length=4)
+    final: OrderFinal | None = None
+
+    def model_post_init(self, _ctx) -> None:
+        if not self.tool_calls and self.final is None:
+            raise ValueError("give tool_calls or final")

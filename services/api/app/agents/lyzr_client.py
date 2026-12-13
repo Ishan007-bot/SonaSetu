@@ -62,13 +62,17 @@ def extract_json(text: str) -> dict:
 
 
 def chat(agent_key: str, message: dict, *, session_id: str, user_id: str, contract: type[BaseModel] | None,
-         fallback: Callable[[dict], dict], client: httpx.Client | None = None) -> AgentResult:
+         fallback: Callable[[dict], dict], client: httpx.Client | None = None,
+         replay_input: dict | None = None) -> AgentResult:
+    """replay_input: what the replay store is keyed on, when the message itself carries ids or timestamps
+    that change every run (the Order Agent's tool results)."""
     t0 = time.perf_counter()
+    rkey = replay_input if replay_input is not None else message
     ms = lambda: int((time.perf_counter() - t0) * 1000)  # noqa: E731
     mode_setting = (settings.DEMO_SAFE_MODE or "auto").lower()
 
     if mode_setting == "replay":
-        hit = replay.get(agent_key, message)
+        hit = replay.get(agent_key, rkey)
         return AgentResult(hit if hit is not None else fallback(message), mode="replay", latency_ms=ms(),
                            error=None if hit is not None else "nothing recorded for this input; rule-based answer")
 
@@ -95,7 +99,7 @@ def chat(agent_key: str, message: dict, *, session_id: str, user_id: str, contra
                     data = contract.model_validate(data).model_dump()
                 trace.append({"attempt": attempt, "ok": True, "ms": ms()})
                 if mode_setting != "off":
-                    replay.record(agent_key, message, data)
+                    replay.record(agent_key, rkey, data)
                 return AgentResult(data, mode="live", latency_ms=ms(), attempts=attempt, raw=raw, trace=trace)
             except (ValidationError, ValueError) as e:
                 problems = e.errors()[:3] if isinstance(e, ValidationError) else str(e)

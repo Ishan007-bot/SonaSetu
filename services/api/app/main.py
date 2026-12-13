@@ -1,8 +1,18 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 
-from app.routers import challans, control_room, ledger, orders, shops, terms, voice, weighins
+from app.agents import runner
+from app.routers import challans, control_room, ledger, orders, shops, terms, tools, voice, weighins
 
-app = FastAPI(title="SonaSetu API", version="0.6.0")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    runner.start()            # event -> agent wiring and the follow-up clock (build.md 7.5)
+    yield
+
+
+app = FastAPI(title="SonaSetu API", version="0.7.0", lifespan=lifespan)
 app.include_router(ledger.router)
 app.include_router(control_room.router)
 app.include_router(orders.router)
@@ -11,6 +21,7 @@ app.include_router(weighins.router)
 app.include_router(shops.router)
 app.include_router(challans.router)
 app.include_router(voice.router)
+app.include_router(tools.router)
 
 
 @app.get("/api/health")

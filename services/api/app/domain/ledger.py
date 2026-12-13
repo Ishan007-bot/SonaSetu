@@ -74,6 +74,10 @@ def append(session: Session, shop_id: uuid.UUID, *, kind: str, gross_mg: int, pu
     session.flush()
     events.publish("ledger.appended", row)
     events.publish(f"ledger.{kind}", row)
+    events.publish_after_commit(session, "ledger.committed", {
+        "shop_id": str(shop_id), "seq": seq, "kind": kind, "order_id": str(order_id) if order_id else None,
+        "gross_mg": gross_mg, "purity_ppt": purity_ppt, "fine_mg": row.fine_mg,
+        "hash": row.hash, "prev_hash": prev, "id": row.id})
     return row
 
 
