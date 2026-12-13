@@ -124,3 +124,58 @@ export const api = {
 };
 
 export interface Box { x: number; y: number; w: number; h: number }
+
+// ---- M6 voice
+export type VoiceLang = "hi" | "bn" | "kn" | "ta" | "en";
+export interface VoiceStatus {
+  speech: { engine: string; stt: boolean; tts: boolean; reason: string | null };
+  agent: { voice_intent: boolean; lyzr_key: boolean };
+  demo_safe_mode: string; replay_recorded: number;
+}
+export interface NumberCandidate { grams: number; text: string; unit: "g" | "mg" | null; source: "digits" | "words" }
+export interface VoiceIntentOut {
+  intent: string; order_code: string | null; weight_g: number | null; delay_days: number | null;
+  language: VoiceLang; confidence: number; reply_text: string;
+  matches_expected: boolean | null; difference_mg: number | null; expected_weight_g: number | null; expected_kind: string | null;
+}
+export interface VoiceResult {
+  id: string; transcript?: string; audio_url: string | null;
+  need_transcript?: boolean; reason?: string; seconds?: number;
+  stt?: { text: string; lang: string | null; conf: number | null; engine: string; seconds: number } | null;
+  run_id?: string; mode?: "live" | "fallback" | "replay"; error?: string | null; latency_ms?: number; agent_ms?: number;
+  intent?: VoiceIntentOut; guard?: string[]; candidates?: NumberCandidate[]; delay_days?: number | null;
+  language?: VoiceLang; context?: { code: string; expected_weight_g: number | null; design?: string | null }[];
+}
+export interface VoicePrompt {
+  id: string; lang: VoiceLang; situation: string; say: string; roman: string;
+  orders: { code: string; expected_weight_g: number }[];
+  expected: { intent: string; weight_g?: number; delay_days?: number };
+}
+
+export const voice = {
+  status: () => call<VoiceStatus>("/api/voice/status"),
+  prompts: () => call<VoicePrompt[]>("/api/voice/prompts"),
+  samples: () => call<{ by_prompt: Record<string, number>; total: number }>("/api/voice/samples"),
+  note: (q: { shopId: string; audio?: Blob | null; transcript?: string; lang?: VoiceLang | null; orderCode?: string | null; speaker?: string }) => {
+    const f = new FormData();
+    f.append("shop_id", q.shopId);
+    if (q.audio) f.append("audio", q.audio, "note.webm");
+    if (q.transcript) f.append("transcript", q.transcript);
+    if (q.lang) f.append("lang", q.lang);
+    if (q.orderCode) f.append("order_code", q.orderCode);
+    f.append("speaker", q.speaker ?? "karigar");
+    return call<VoiceResult>("/api/voice/notes", { method: "POST", body: f });
+  },
+  sample: (promptId: string, audio: Blob) => {
+    const f = new FormData();
+    f.append("prompt_id", promptId);
+    f.append("audio", audio, "sample.webm");
+    f.append("consent", "true");
+    return call<{ file: string; seconds: number; collected: Record<string, number> }>("/api/voice/samples", { method: "POST", body: f });
+  },
+  speak: async (text: string, lang: VoiceLang) => {
+    const res = await fetch("/api/voice/speak", json({ text, lang }));
+    if (!res.ok) throw new HttpError(res.status, "no spoken reply");
+    return res.blob();
+  },
+};

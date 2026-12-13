@@ -10,6 +10,7 @@ const IssueGold = lazy(() => import("./pages/issue/IssueGold"));
 const OrderCard = lazy(() => import("./pages/OrderCard"));
 const Outbox = lazy(() => import("./pages/Outbox"));
 const Compliance = lazy(() => import("./pages/Compliance"));
+const VoiceLab = lazy(() => import("./pages/voice/VoiceLab"));
 const Story = lazy(() => import("./pages/story/Story"));
 
 function Jeweller({ children }: { children: React.ReactNode }) {
@@ -28,6 +29,7 @@ export default function App() {
       <Route path="/j/issue" element={<Jeweller><IssueGold /></Jeweller>} />
       <Route path="/j/orders/:code" element={<Jeweller><OrderCard /></Jeweller>} />
       <Route path="/j/compliance" element={<Jeweller><Compliance /></Jeweller>} />
+      <Route path="/j/voice" element={<Jeweller><VoiceLab /></Jeweller>} />
       <Route path="/j/outbox" element={<Jeweller><Outbox /></Jeweller>} />
       <Route path="*" element={<Navigate to={session ? "/j" : "/login"} replace />} />
     </Routes>

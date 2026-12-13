@@ -78,6 +78,7 @@ const TABS = [
   { to: "/j", key: "home", icon: "home", hint: "Gold out, orders, due dates" },
   { to: "/j/issue", key: "issue", icon: "scale", hint: "Weigh and seal gold" },
   { to: "/j/compliance", key: "compliance", icon: "doc", hint: "Challans and ITC-04" },
+  { to: "/j/voice", key: "voice", icon: "mic", hint: "Voice notes, any language" },
   { to: "/j/outbox", key: "outbox", icon: "sync", hint: "Waiting to sync" },
 ] as const;
 

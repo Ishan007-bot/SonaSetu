@@ -1,0 +1,28 @@
+// Visual check of the Voice screen: node scripts/voice-shots.mjs <outDir> [desktop|phone]
+import { chromium, devices } from "@playwright/test";
+const [out = "shots", kind = "desktop"] = process.argv.slice(2);
+const browser = await chromium.launch();
+const ctx = await browser.newContext(kind === "phone" ? { ...devices["Pixel 7"] } : { viewport: { width: 1440, height: 900 } });
+const page = await ctx.newPage();
+const errors = [];
+page.on("pageerror", (e) => errors.push(String(e)));
+const base = "http://localhost:5173";
+await page.goto(`${base}/login`);
+await page.getByTestId("role-jeweller").click();
+await page.getByRole("button", { name: "Send code" }).click();
+await page.getByTestId("otp-continue").click();
+await page.getByTestId("shop-option").filter({ hasText: "Swarnarekha" }).click();
+await page.goto(`${base}/j/voice`); await page.waitForTimeout(3000);
+await page.screenshot({ path: `${out}/${kind}-voice.png` });
+await page.getByTestId("voice-text").fill("A-1042-এর সোনা উনিশ দশমিক নয়শো সাত গ্রাম পেয়েছি, ঠিক আছে।");
+await page.getByTestId("voice-send").click();
+await page.getByTestId("voice-pipeline").waitFor({ timeout: 30000 });
+await page.waitForTimeout(3500);
+await page.screenshot({ path: `${out}/${kind}-voice-result.png` });
+console.log("intent:", await page.getByTestId("voice-pipeline").getAttribute("data-intent"), "mode:", await page.getByTestId("voice-pipeline").getAttribute("data-mode"));
+console.log("reply:", await page.getByTestId("voice-reply").innerText());
+await page.getByTestId("voice-collect").scrollIntoViewIfNeeded(); await page.waitForTimeout(1500);
+await page.screenshot({ path: `${out}/${kind}-voice-collect.png` });
+const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+console.log("too wide by px:", wide, "errors:", errors.length ? errors.join("\n") : "none");
+await browser.close();
