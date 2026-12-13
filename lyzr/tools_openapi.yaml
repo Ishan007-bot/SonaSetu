@@ -1,0 +1,158 @@
+openapi: 3.0.3
+info:
+  title: SonaSetu Order Agent tools
+  version: "0.7.0"
+  description: >
+    Read-or-propose tools for the SonaSetu Order Agent (build.md 7.2). Always pass run_id. Every call is logged
+    and shown on the Control Room. There is no tool to approve, pay, edit or delete. Numbers in messages are
+    filled in by the server from the ledger; choose a template, never write figures.
+servers:
+  - url: https://REPLACE-WITH-PUBLIC-URL   # PUBLIC_BASE_URL (a tunnel URL during development)
+components:
+  securitySchemes:
+    toolsKey: {type: apiKey, in: header, name: X-Tools-Key}
+  schemas:
+    Result:
+      type: object
+      properties:
+        ok: {type: boolean}
+        error: {type: string}
+      additionalProperties: true
+    Body:
+      type: object
+      required: [run_id, order_code]
+      properties:
+        run_id: {type: string}
+        order_code: {type: string, example: A-1042}
+security:
+  - toolsKey: []
+paths:
+  /tools/orders/{code}:
+    get:
+      operationId: get_order
+      summary: Order, karigar, terms, fine-gold balance, timeline, challans
+      parameters:
+        - {name: code, in: path, required: true, schema: {type: string}}
+        - {name: run_id, in: query, required: true, schema: {type: string}}
+      responses: {"200": {description: ok, content: {application/json: {schema: {$ref: "#/components/schemas/Result"}}}}}
+  /tools/orders/{code}/ledger:
+    get:
+      operationId: get_ledger
+      summary: Ledger entries of an order with hashes
+      parameters:
+        - {name: code, in: path, required: true, schema: {type: string}}
+        - {name: run_id, in: query, required: true, schema: {type: string}}
+      responses: {"200": {description: ok, content: {application/json: {schema: {$ref: "#/components/schemas/Result"}}}}}
+  /tools/karigars/{karigar_id}/load:
+    get:
+      operationId: get_karigar_load
+      summary: Open orders, gold in hand, typical days per process
+      parameters:
+        - {name: karigar_id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: run_id, in: query, required: true, schema: {type: string}}
+      responses: {"200": {description: ok, content: {application/json: {schema: {$ref: "#/components/schemas/Result"}}}}}
+  /tools/terms:
+    get:
+      operationId: get_terms
+      summary: Agreed terms
+      parameters:
+        - {name: shop, in: query, schema: {type: string, format: uuid}}
+        - {name: karigar, in: query, schema: {type: string, format: uuid}}
+        - {name: process, in: query, schema: {type: string}}
+        - {name: run_id, in: query, required: true, schema: {type: string}}
+      responses: {"200": {description: ok, content: {application/json: {schema: {$ref: "#/components/schemas/Result"}}}}}
+  /tools/messages:
+    post:
+      operationId: send_message
+      summary: Queue a voice or text message (templated; the server fills every number; rate-limited)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/Body"
+                - type: object
+                  required: [to, template]
+                  properties:
+                    to: {type: string, enum: [karigar, jeweller]}
+                    template: {type: string, enum: [issue_notice, confirm_reminder, due_reminder, return_noted, jeweller_note]}
+                    note: {type: string, description: "only for jeweller_note; no numbers, no blame"}
+      responses: {"200": {description: ok, content: {application/json: {schema: {$ref: "#/components/schemas/Result"}}}}}
+  /tools/followups:
+    post:
+      operationId: schedule_followup
+      summary: A check later (at most one per order per 12 hours)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/Body"
+                - type: object
+                  required: [in_hours]
+                  properties:
+                    in_hours: {type: number, minimum: 1, maximum: 720}
+                    purpose: {type: string}
+      responses: {"200": {description: ok, content: {application/json: {schema: {$ref: "#/components/schemas/Result"}}}}}
+  /tools/proposals/reassign:
+    post:
+      operationId: propose_reassignment
+      summary: A reassignment proposal the jeweller accepts or declines
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/Body"
+                - type: object
+                  required: [to_karigar_id, reason]
+                  properties:
+                    to_karigar_id: {type: string, format: uuid}
+                    reason: {type: string}
+      responses: {"200": {description: ok, content: {application/json: {schema: {$ref: "#/components/schemas/Result"}}}}}
+  /tools/challans/request:
+    post:
+      operationId: request_challan
+      summary: The Rule 55 delivery challan for the order's latest movement (the server fills it)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/Body"
+                - type: object
+                  properties:
+                    kind: {type: string, enum: [ISSUE, RETURN_PIECE], default: ISSUE}
+      responses: {"200": {description: ok, content: {application/json: {schema: {$ref: "#/components/schemas/Result"}}}}}
+  /tools/settlements/compute:
+    post:
+      operationId: compute_settlement
+      summary: Settlement lines computed by code (available from M11)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/Body"}}}}
+      responses: {"200": {description: ok, content: {application/json: {schema: {$ref: "#/components/schemas/Result"}}}}}
+  /tools/settlements/propose:
+    post:
+      operationId: propose_settlement
+      summary: Store a settlement draft for both parties to approve (available from M11)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/Body"}}}}
+      responses: {"200": {description: ok, content: {application/json: {schema: {$ref: "#/components/schemas/Result"}}}}}
+  /tools/handoffs:
+    post:
+      operationId: handoff_to_cafe
+      summary: Open a ticket for the JanAI Cafe operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/Body"
+                - type: object
+                  required: [reason]
+                  properties:
+                    reason: {type: string}
+      responses: {"200": {description: ok, content: {application/json: {schema: {$ref: "#/components/schemas/Result"}}}}}

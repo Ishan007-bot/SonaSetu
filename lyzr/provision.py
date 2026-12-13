@@ -21,13 +21,13 @@ from pathlib import Path
 import httpx
 
 from app.agents import lyzr_client
-from app.agents.contracts import VoiceIntent
+from app.agents.contracts import OrderTurn, VoiceIntent
 from app.config import settings
 
 HERE = Path(__file__).parent / "agents"
 IDS = HERE / "ids.json"
 META = HERE / "provisioned.json"
-CONTRACTS = {"voice_intent": VoiceIntent}
+CONTRACTS = {"voice_intent": VoiceIntent, "order": OrderTurn}
 AGENT_FIELDS = ("name", "description", "agent_role", "agent_goal", "agent_instructions", "examples",
                 "provider_id", "llm_credential_id", "temperature", "top_p", "response_format", "features",
                 "tools", "store_messages", "max_iterations")
