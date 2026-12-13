@@ -1,0 +1,3 @@
+# M6 voice pipeline. Kept apart from pyproject.toml so adding it does not re-install PaddlePaddle.
+av>=13          # decodes browser webm/opus and WhatsApp ogg/opus with the FFmpeg libraries it bundles
+httpx>=0.27     # Lyzr and Sarvam calls (also used by the tests)
