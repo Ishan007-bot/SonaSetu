@@ -106,6 +106,7 @@ class OrderDetailOut(OrderOut):
     terms: TermsOut | None
     balance: BalanceOut
     ledger_entry_count: int
+    karigar_confirmation: dict | None = None     # M8: the karigar's word on the issue (confirmed / disputed / waiting)
 
 
 # ---------- ledger / control room ----------

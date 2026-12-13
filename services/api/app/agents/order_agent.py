@@ -115,8 +115,10 @@ def fallback(message: dict) -> dict:
             return calls(*items)
         return final(f"{code}: return recorded and acknowledged.")
     if kind == "followup.due":
+        issue = next((t for t in (order or {}).get("timeline", []) if t["kind"] == "ISSUE"), None)
+        confirmed = issue is not None and issue.get("karigar_confirmation") is not None
         if "send_message" not in done:
-            tpl = "confirm_reminder" if (order or {}).get("status") == "issued" else "due_reminder"
+            tpl = "confirm_reminder" if (order or {}).get("status") == "issued" and not confirmed else "due_reminder"
             return calls(("send_message", {"to": "karigar", "template": tpl}, "the scheduled check"))
         return final(f"{code}: reminder sent.")
     return final(f"{code}: nothing to do for {kind}.", 0)

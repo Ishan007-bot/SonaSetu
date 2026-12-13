@@ -31,6 +31,15 @@ SAME_TEMPLATE_GAP = timedelta(hours=12)
 FOLLOWUP_GAP = timedelta(hours=12)
 BANNED = ("chori", "chor", "theft", "thief", "steal", "चोरी", "चोर", "চুরি", "চোর", "ಕಳ್ಳತನ", "ಕಳ್ಳ")
 LANGS = ("hi", "bn", "kn", "en")
+AWAITS_CONFIRMATION = ("issue_notice", "confirm_reminder")
+
+
+def confirmation_status(session: Session, entry_id: int) -> str | None:
+    """The karigar's latest word on a ledger entry: confirmed, disputed, or None (not yet)."""
+    from app.models import Confirmation
+    return session.scalar(select(Confirmation.status).where(Confirmation.ledger_entry_id == entry_id,
+                                                            Confirmation.party == "karigar")
+                          .order_by(Confirmation.at.desc()).limit(1))
 
 
 class ToolError(Exception):
@@ -168,7 +177,8 @@ def get_order(session: Session, run_id, args: dict) -> dict:
             "sweepings_owner": t.sweepings_owner},
         "balance_fine_g": {k2: (_g(v) if k2.endswith("ppt") is False else v) for k2, v in b.items()},
         "timeline": [{"seq": e.seq, "kind": e.kind, "gross_g": _g(e.gross_mg), "purity_ppt": e.purity_ppt,
-                      "hash": e.hash[:10]} for e in entries],
+                      "hash": e.hash[:10], "karigar_confirmation": confirmation_status(session, e.id)}
+                     for e in entries],
         "challans": [{"number": c.number, "direction": c.direction}
                      for c in session.scalars(select(Challan).where(Challan.order_id == o.id))],
         "messages_sent": session.scalar(select(func.count()).select_from(Message)
@@ -251,21 +261,29 @@ def send_message(session: Session, run_id, args: dict) -> dict:
         raise ToolError("jeweller_note goes to the jeweller; the other templates go to the karigar")
     text = render(template, lang, _facts(session, o), note)
     now = _now()
-    recent = list(session.scalars(select(Message).where(Message.order_id == o.id,
+    recent = list(session.scalars(select(Message).where(Message.order_id == o.id, Message.direction == "out",
                                                        Message.created_at >= now - timedelta(days=1))))
     if len(recent) >= MAX_MESSAGES_PER_ORDER_PER_DAY:
         raise ToolError(f"rate limit: {MAX_MESSAGES_PER_ORDER_PER_DAY} messages per order per day")
     if template != "jeweller_note" and any(m.template == template and m.to_party == to and m.created_at
                                            and m.created_at >= now - SAME_TEMPLATE_GAP for m in recent):
         raise ToolError(f"{template} was already sent to the {to} in the last 12 hours")
+    meta = None
+    if template in AWAITS_CONFIRMATION:          # the karigar's next "haan" confirms this entry (M8)
+        issue = session.scalar(select(LedgerEntry).where(LedgerEntry.order_id == o.id, LedgerEntry.kind == "ISSUE")
+                               .order_by(LedgerEntry.seq.desc()))
+        if issue is not None:
+            meta = {"await": "confirm_entry", "entry_id": issue.id, "order_code": o.code,
+                    "grams": _g(issue.gross_mg), "kind": "ISSUE"}
     m = Message(id=uuid.uuid4(), shop_id=o.shop_id, order_id=o.id, karigar_id=o.karigar_id,
                 run_id=_uuid(run_id), to_party=to, language=lang, template=template, text=text,
-                voice=to == "karigar", status="queued", created_at=now)
+                voice=to == "karigar", status="queued", created_at=now, direction="out", meta=meta)
     session.add(m)
     session.flush()
     events.publish_after_commit(session, "message.queued", {
         "id": str(m.id), "shop_id": str(o.shop_id), "order_code": o.code, "to": to, "language": lang,
-        "template": template, "text": text, "voice": m.voice, "run_id": str(run_id) if run_id else None})
+        "template": template, "text": text, "voice": m.voice, "run_id": str(run_id) if run_id else None,
+        "karigar_id": str(o.karigar_id) if o.karigar_id else None, "direction": "out"})
     return {"message_id": str(m.id), "to": to, "language": lang, "text": text, "voice": m.voice,
             "status": "queued", "channel": "sim"}
 

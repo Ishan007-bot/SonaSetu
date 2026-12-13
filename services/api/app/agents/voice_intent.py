@@ -48,7 +48,8 @@ def order_context(session: Session, shop_id: uuid.UUID, karigar_id: uuid.UUID | 
     return out[:12]
 
 
-def build_message(transcript: str, lang: str | None, speaker: str, orders: list[dict]) -> dict:
+def build_message(transcript: str, lang: str | None, speaker: str, orders: list[dict],
+                  replying_to: dict | None = None) -> dict:
     lang = lang or numbers.detect_script_language(transcript) or "hi"
     exclude = {int(o["code"].split("-")[-1]) for o in orders if o.get("code") and o["code"].split("-")[-1].isdigit()}
     cands = [c for c in numbers.weight_candidates(transcript, lang, exclude=exclude)
@@ -61,6 +62,7 @@ def build_message(transcript: str, lang: str | None, speaker: str, orders: list[
         "CONTEXT": {"open_orders": orders},
         "NUMBER_CANDIDATES": [c.as_dict() for c in cands],
         "DELAY_DAYS": numbers.delay_days(transcript, lang),
+        **({"REPLYING_TO": replying_to} if replying_to else {}),
     }
 
 
@@ -106,10 +108,10 @@ def guard(data: dict, message: dict) -> tuple[dict, list[str]]:
 def understand(session: Session, *, transcript: str, shop_id: uuid.UUID, lang: str | None = None,
                speaker: str = "karigar", karigar_id: uuid.UUID | None = None, order_code: str | None = None,
                orders: list[dict] | None = None, trigger: str = "voice.received",
-               stt: dict | None = None) -> dict:
+               stt: dict | None = None, replying_to: dict | None = None) -> dict:
     t0 = time.perf_counter()
     orders = orders if orders is not None else order_context(session, shop_id, karigar_id, order_code)
-    message = build_message(transcript, lang, speaker, orders)
+    message = build_message(transcript, lang, speaker, orders, replying_to)
     run = AgentRun(id=uuid.uuid4(), agent="voice_intent", trigger=trigger,
                    order_id=None, input=message, mode=None, ok=None, status="done",
                    shop_id=shop_id if session.get(Shop, shop_id) is not None else None,   # eval uses a made-up id
@@ -128,6 +130,18 @@ def understand(session: Session, *, transcript: str, shop_id: uuid.UUID, lang: s
     steps.append((f"lyzr.voice_intent" if res.mode == "live" else f"{res.mode}.voice_intent",
                   {"attempts": res.attempts}, {"error": res.error, "ms": res.latency_ms}))
     data, notes = guard(res.data, message)
+    if replying_to and replying_to.get("asks") in ("confirm_weight", "confirm_disputed_weight"):
+        # a plain "haan" / "na" answering our own yes-or-no question: the question gives it its meaning, so the
+        # answer does not depend on how the model reads a one-word note
+        code = data.get("order_code") or replying_to.get("order_code")
+        if fallbacks.is_bare_yes(transcript) and (data["intent"] != "confirm_weight" or data.get("weight_g") is not None):
+            data = {**data, "intent": "confirm_weight", "weight_g": None, "order_code": code,
+                    "confidence": max(data.get("confidence", 0.5), 0.8)}
+            notes.append(f"a plain yes to our question ({replying_to['asks']}); read as confirm_weight")
+        elif fallbacks.is_bare_no(transcript) and (data["intent"] != "dispute_weight" or data.get("weight_g") is not None):
+            data = {**data, "intent": "dispute_weight", "weight_g": None, "order_code": code,
+                    "confidence": max(data.get("confidence", 0.5), 0.8)}
+            notes.append(f"a plain no to our question ({replying_to['asks']}); read as dispute_weight")
     if notes:
         steps.append(("guard", {}, {"corrected": notes}))
 

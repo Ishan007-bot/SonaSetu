@@ -88,7 +88,8 @@ def restore(body: RestoreIn, session: Session = Depends(get_session)):
 # ---------------------------------------------------------------- M7: what the jury screen shows
 MODES = ("auto", "replay", "off")
 STREAM_TOPICS = {"agent.run", "agent.step", "ledger.committed", "order.status", "order.created", "message.queued",
-                 "chain.tampered", "chain.restored", "mode.changed"}
+                 "chain.tampered", "chain.restored", "mode.changed", "voice.received", "confirmation.recorded",
+                 "message.delivered"}
 OPEN = ("issued", "in_progress")
 
 

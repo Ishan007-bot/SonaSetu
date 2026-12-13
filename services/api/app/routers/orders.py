@@ -96,7 +96,23 @@ def order_detail(code: str, session: Session = Depends(get_session)):
     return OrderDetailOut(**OrderOut.model_validate(order).model_dump(),
                           terms=TermsOut.model_validate(terms) if terms else None,
                           balance=massbalance.balance(entries),
-                          ledger_entry_count=len(entries))
+                          ledger_entry_count=len(entries),
+                          karigar_confirmation=_karigar_confirmation(session, order))
+
+
+def _karigar_confirmation(session: Session, order: Order) -> dict | None:
+    """The karigar's answer to the gold issued on this order (M8): confirmed, disputed, or still waiting."""
+    from app.models import Confirmation
+    issue = session.scalar(select(LedgerEntry).where(LedgerEntry.order_id == order.id, LedgerEntry.kind == "ISSUE")
+                           .order_by(LedgerEntry.seq.desc()).limit(1))
+    if issue is None:
+        return None
+    c = session.scalar(select(Confirmation).where(Confirmation.ledger_entry_id == issue.id,
+                                                  Confirmation.party == "karigar")
+                       .order_by(Confirmation.at.desc()).limit(1))
+    if c is None:
+        return {"status": "waiting", "entry_seq": issue.seq, "at": None, "method": None}
+    return {"status": c.status, "entry_seq": issue.seq, "at": c.at.isoformat() if c.at else None, "method": f"{'voice' if c.audio_path else 'text'} via {c.channel or 'sim'}"}
 
 
 @router.get("/{code}/balance", response_model=BalanceOut)

@@ -146,6 +146,8 @@ class Confirmation(Base):
     intent: Mapped[dict | None] = mapped_column(JSONB)
     status: Mapped[str | None]
     at: Mapped[datetime | None]
+    message_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("messages.id"))
+    karigar_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("karigars.id"))
 
 
 class RefinerLot(Base):
@@ -284,6 +286,12 @@ class Message(Base):
     voice: Mapped[bool | None] = mapped_column(default=True)
     status: Mapped[str | None] = mapped_column(default="queued")
     created_at: Mapped[datetime | None] = mapped_column(server_default="now()")
+    direction: Mapped[str | None] = mapped_column(default="out")
+    audio_path: Mapped[str | None]
+    transcript: Mapped[str | None]
+    heard_by: Mapped[str | None]
+    meta: Mapped[dict | None] = mapped_column(JSONB)
+    delivered_at: Mapped[datetime | None]
 
 
 class Proposal(Base):

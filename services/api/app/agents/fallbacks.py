@@ -107,6 +107,35 @@ def _has(text: str, words: list[str]) -> bool:
     return False
 
 
+YES_WORDS = ["haan", "han", "haa", "ha", "ji", "yes", "ok", "okay", "theek", "thik", "sahi", "हाँ", "हां", "जी", "ठीक",
+             "सही", "হ্যাঁ", "হ্যা", "হাঁ", "ঠিক", "আছে", "ಹೌದು", "ಸರಿ", "ಇದೆ", "houdu", "sari", "ache", "hai", "है",
+             "bilkul", "बिलकुल", "একদম", "dada", "দাদা", "bhaiya", "भैया", "seth", "सेठ"]
+
+
+def is_bare_yes(text: str) -> bool:
+    """Only yes-words (and polite fillers), no no-word and no number: 'haan', 'হ্যাঁ দাদা', 'ಹೌದು ಸರಿ ಇದೆ'."""
+    toks = _tokens(text)
+    if not toks or _has(text, KEYWORDS["dispute_weight"]) or any(ch.isdigit() for ch in text):
+        return False
+    yes = {_tokens(w)[0] for w in YES_WORDS if _tokens(w)}
+    return all(t in yes for t in toks) and any(t in yes - {"ji", "जी", "আছে", "ಇದೆ", "hai", "है", "dada", "দাদা",
+                                                            "bhaiya", "भैया", "seth", "सेठ"} for t in toks)
+
+
+NO_WORDS = ["na", "nahi", "nahin", "no", "nope", "ना", "नहीं", "नही", "না", "নাহ", "ಇಲ್ಲ", "illa", "beda", "ಬೇಡ",
+            "ji", "जी", "dada", "দাদা", "bhaiya", "भैया", "seth", "सेठ"]
+
+
+def is_bare_no(text: str) -> bool:
+    """Only no-words (and polite fillers), no number: 'না', 'nahi ji', 'ಇಲ್ಲ'."""
+    toks = _tokens(text)
+    if not toks or any(ch.isdigit() for ch in text):
+        return False
+    no = {_tokens(w)[0] for w in NO_WORDS if _tokens(w)}
+    fill = {_tokens(w)[0] for w in ["ji", "जी", "dada", "দাদা", "bhaiya", "भैया", "seth", "सेठ"]}
+    return all(t in no for t in toks) and any(t not in fill for t in toks)
+
+
 def reply(kind: str, lang: str, **kw) -> str:
     tpl = REPLIES[kind].get(lang) or REPLIES[kind]["en"]
     kw.setdefault("code", "")
@@ -134,6 +163,10 @@ def voice_intent(message: dict) -> dict:
 
     dispute = _has(text, KEYWORDS["dispute_weight"])
     confirm = _has(text, KEYWORDS["confirm_weight"])
+    asked = message.get("REPLYING_TO") or {}
+    if asked.get("asks") == "confirm_weight" and is_bare_yes(text):
+        code = code or asked.get("order_code")
+        confirm = True                                   # "হ্যাঁ" to "did you get 18.235 g?" is a yes to that weight
     if weight is not None and expected is not None and abs(weight - expected) > 0.0015:
         intent = "dispute_weight"
     elif _has(text, KEYWORDS["reject_settlement"]):
