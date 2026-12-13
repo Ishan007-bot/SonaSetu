@@ -13,7 +13,8 @@ What we build and why: `../plan.md`. How we build it: `../build.md`.
 | M3 Scale reader A + B + agreement, weigh-in API, manual path | Done (synthetic photos; real photos pending) |
 | M4 Installable app shell, Issue gold (camera + QR check), offline outbox, motion system | Done |
 | M5 Rule 55 delivery challan PDF, ITC-04 Table 4 / 5A export, `/j/compliance` | Done (codes and rates to be confirmed by a CA) |
-| M6 onward | Not started |
+| M6 Speech adapter, number normaliser, Voice Intent Agent (Lyzr), `/j/voice` | Done for text (20/20 live Lyzr); recorded-audio acceptance waits for a Sarvam key and 20 recordings |
+| M7 onward | Not started |
 
 ## Run it
 
@@ -147,6 +148,56 @@ line). The seal receipt and the order card link to their challans.
 
 **Test bench shop:** end-to-end tests now use "Test Bench Jewellers (e2e)", so the demo shop stays clean. Reset the
 database once before the jury demo (M14) to clear older test orders.
+
+## M6 endpoints
+
+| Method | Path | What |
+|---|---|---|
+| GET | `/api/voice/status` | which speech engine is ready (STT / TTS), Lyzr mode, and why if not |
+| POST | `/api/voice/notes` | form: `shop_id`, `audio` (any browser/WhatsApp format) **or** `transcript`, `lang?`, `speaker`, `karigar_id?`, `order_code?` → transcript, number candidates, Voice Intent Agent result, ledger check, agent run id. Without a speech engine it answers `need_transcript` |
+| GET | `/api/voice/notes/{id}/audio` | the stored 16 kHz WAV |
+| POST | `/api/voice/speak` | spoken reply (Sarvam `bulbul:v3`); 503 when no TTS |
+| GET | `/api/voice/prompts` | the 20 acceptance prompts (hi 7, bn 7, kn 6) |
+| POST/GET | `/api/voice/samples` | save / list consented recordings → `data/collected/voice/*.wav` + `labels.csv` |
+
+**How a note is understood** (build.md section 7): audio → PyAV converts to 16 kHz mono WAV → Sarvam `saaras:v4`
+(`transcribe` mode keeps digits) → the number normaliser (`app/ml/numbers.py`: Hindi, Bengali, Kannada script and
+roman, English words, native digits, "X gram Y milligram", day counts kept apart) → Lyzr Voice Intent Agent (JSON
+contract, one repair retry) → the guard in code: a weight the speaker did not say is dropped, unknown orders are
+dropped, and the weight is matched against the order's ledger movements (a wrong "confirm" becomes a dispute).
+Every step is logged as an agent run. Modes: `live` (Lyzr), `fallback` (rule-based, shown on screen), `replay`
+(`DEMO_SAFE_MODE=replay`, answers recorded from earlier live runs).
+
+**Lyzr agents** are created from `lyzr/agents/*.json`:
+
+```bash
+docker compose exec api python -m lyzr.provision            # creates or updates, smoke-tests, writes lyzr/agents/ids.json
+```
+
+The Voice Intent Agent runs on `gpt-4o-mini` (JSON mode). Its `user_id` is `sonasetu:<shop_id>`, never a person.
+
+**Speech:** put `SARVAM_API_KEY` in `.env`, then `docker compose up -d --force-recreate api`. IndicConformer
+(`SPEECH_ENGINE=indicconformer`) is wired but its model is not installed, to save disk.
+
+**Evaluation**
+
+```bash
+docker compose exec api python -m ml.eval.eval_voice --text           # transcripts in script, through Lyzr
+docker compose exec api python -m ml.eval.eval_voice --text --roman   # the same in roman letters
+docker compose exec api python -m ml.eval.eval_voice --audio          # M6 acceptance: the 20 recorded notes, >= 18/20
+```
+
+Held-out text sets (not used to write the rules or the prompt): `--set data/synth/voice_heldout2.json` is the
+untouched one (30 sentences: live Lyzr 30/30, fallback 21/30). `voice_heldout.json` (set 1) was used to fix the
+account-approval and off-platform intents, so it no longer counts as a fair test.
+
+Record the 20 notes on `/j/voice` → "Acceptance set" (each speaker ticks consent first). Results go to
+`ml/eval/results.json`.
+
+**Web:** `/j/voice` (nav tab "Voice") — Vanta WAVES hero with a magnetic record button and GSAP pulse rings, a live
+28-bar waveform from the microphone (GSAP `quickTo` on the ticker), language picker, typed-note card with examples,
+and the four-step pipeline (Heard → Numbers → Agent → Reply) drawn along a gold rail, with the agent mode chip,
+confidence ring, weight readout and the ledger check.
 
 ## Rules the code enforces
 
