@@ -179,3 +179,48 @@ export const voice = {
     return res.blob();
   },
 };
+
+// ---------------------------------------------------------------- Control Room (M7)
+export type AgentMode = "live" | "fallback" | "replay";
+export interface AgentStepView {
+  step_id: number | null; tool: string; args: Record<string, unknown>; result: Record<string, unknown> & { ok?: boolean; error?: string };
+  mode: AgentMode | null; ok: boolean; at: string | null;
+}
+export interface AgentRunView {
+  run_id: string; agent: string; trigger: string; order_code: string | null; mode: AgentMode | null;
+  status: "running" | "done"; ok: boolean | null; latency_ms: number | null; started_at: string | null;
+  summary: string | null; steps: AgentStepView[];
+}
+export interface ChainBlock {
+  seq: number; kind: string; gross_g: number; fine_g: number; order_code: string | null; hash: string; prev_hash: string;
+}
+export interface QueuedMessage {
+  id: string; order_code: string | null; to: string; language: string; template: string; text: string; voice: boolean;
+  created_at: string | null;
+}
+export interface ControlSnapshot {
+  shop_id: string; mode: "auto" | "replay" | "off";
+  lyzr: { key: boolean; agents: Record<string, boolean>; replay_recorded: Record<string, number> };
+  kpis: { gold_out_fine_g: number; unexplained_loss_month_g: number; orders_returned_month: number;
+          median_days_to_payment: number | null; open_disputes: number };
+  runs: AgentRunView[];
+  orders: { code: string; status: string; process: string; design: string | null; karigar: string | null; due_date: string | null }[];
+  chain: ChainBlock[];
+  verify: { ok: boolean; count?: number; broken_at_seq?: number | null };
+  messages: QueuedMessage[];
+  pending: { followups: number; proposals: number };
+}
+
+const admin = (key: string, body: unknown): RequestInit => ({
+  method: "POST", headers: { "Content-Type": "application/json", "X-Admin-Key": key }, body: JSON.stringify(body),
+});
+
+export const control = {
+  snapshot: (shopId: string) => call<ControlSnapshot>(`/api/control-room/snapshot?shop_id=${shopId}`),
+  streamUrl: (shopId: string) => `/api/control-room/stream?shop_id=${shopId}`,
+  setMode: (key: string, mode: string) => call<{ mode: string }>("/api/control-room/mode", admin(key, { mode })),
+  tamper: (key: string, shopId: string, seq: number, deltaMg = 500) =>
+    call<{ verify: { ok: boolean; broken_at_seq?: number } }>("/api/control-room/tamper", admin(key, { shop_id: shopId, seq, delta_mg: deltaMg })),
+  restore: (key: string, shopId: string, seq: number) =>
+    call<{ verify: { ok: boolean } }>("/api/control-room/restore", admin(key, { shop_id: shopId, seq })),
+};

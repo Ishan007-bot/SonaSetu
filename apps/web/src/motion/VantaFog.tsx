@@ -1,12 +1,13 @@
 // Vanta backgrounds (build.md 8.1). FOG = molten-gold haze (gold out, login, closing band);
-// WAVES = a sheet of molten gold (story hero). three + vanta are one lazy chunk; the effect is
+// WAVES = a sheet of molten gold (story hero); NET = gold nodes on ink, shops and karigars as a network
+// (Control Room). three + vanta are one lazy chunk; the effect is
 // destroyed when the tab is hidden or the block scrolls far away; weak phones and reduced motion
 // get a static gradient instead.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useReducedMotion } from "./reduced";
 
 type Effect = { destroy(): void; resize?(): void };
-export type VantaKind = "fog" | "waves";
+export type VantaKind = "fog" | "waves" | "net";
 
 const STATIC_BG =
   "radial-gradient(120% 90% at 20% 10%, rgba(217,164,65,.55), transparent 55%)," +
@@ -18,11 +19,13 @@ const OPTIONS: Record<VantaKind, Record<string, unknown>> = {
     blurFactor: 0.62, speed: 0.9, zoom: 0.85,
   },
   waves: { color: 0x5a3b10, shininess: 46, waveHeight: 14, waveSpeed: 0.55, zoom: 0.92 },
+  net: { color: 0xd9a441, backgroundColor: 0x1c1812, points: 9, maxDistance: 21, spacing: 17, showDots: true },
 };
 
 async function load(kind: VantaKind) {
   const THREE = await import("three");
-  const mod = kind === "fog" ? await import("vanta/dist/vanta.fog.min") : await import("vanta/dist/vanta.waves.min");
+  const mod = kind === "fog" ? await import("vanta/dist/vanta.fog.min")
+    : kind === "net" ? await import("vanta/dist/vanta.net.min") : await import("vanta/dist/vanta.waves.min");
   return { THREE, make: mod.default };
 }
 
