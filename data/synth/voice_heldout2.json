@@ -1,0 +1,471 @@
+[
+ {
+  "id": "h2-01",
+  "lang": "hi",
+  "style": "'no problem' contains a no-word",
+  "say": "सेठ जी 19.907 ग्राम पूरा मिल गया कोई दिक्कत नहीं",
+  "orders": [
+   {
+    "code": "A-1042",
+    "expected_weight_g": 19.907
+   }
+  ],
+  "expected": {
+   "intent": "confirm_weight",
+   "weight_g": 19.907
+  }
+ },
+ {
+  "id": "h2-02",
+  "lang": "hi",
+  "style": "two numbers",
+  "say": "वज़न 19.890 है, 17 मिलीग्राम कम निकला",
+  "orders": [
+   {
+    "code": "A-1042",
+    "expected_weight_g": 19.907
+   }
+  ],
+  "expected": {
+   "intent": "dispute_weight",
+   "weight_g": 19.89
+  }
+ },
+ {
+  "id": "h2-03",
+  "lang": "hi",
+  "style": "",
+  "say": "kaam pura ho gaya kal le aaunga",
+  "orders": [
+   {
+    "code": "A-1042",
+    "expected_weight_g": 19.907
+   }
+  ],
+  "expected": {
+   "intent": "report_progress"
+  }
+ },
+ {
+  "id": "h2-04",
+  "lang": "hi",
+  "style": "",
+  "say": "maaf karna, beta beemar hai, chaar din lagenge",
+  "orders": [
+   {
+    "code": "A-1042",
+    "expected_weight_g": 19.907
+   }
+  ],
+  "expected": {
+   "intent": "report_delay",
+   "delay_days": 4
+  }
+ },
+ {
+  "id": "h2-05",
+  "lang": "hi",
+  "style": "contains a no-word",
+  "say": "मजदूरी का पैसा अभी तक नहीं आया",
+  "orders": [
+   {
+    "code": "A-1042",
+    "expected_weight_g": 19.907
+   }
+  ],
+  "expected": {
+   "intent": "ask_payment"
+  }
+ },
+ {
+  "id": "h2-06",
+  "lang": "hi",
+  "style": "",
+  "say": "hisab-kitab dekh liya, sab barabar hai, haan",
+  "orders": [
+   {
+    "code": "A-1042",
+    "expected_weight_g": 19.907
+   }
+  ],
+  "expected": {
+   "intent": "approve_settlement"
+  }
+ },
+ {
+  "id": "h2-07",
+  "lang": "hi",
+  "style": "'bill', 'not approved'",
+  "say": "ये बिल मुझे मंजूर नहीं, घटत ज़्यादा लगाई है",
+  "orders": [
+   {
+    "code": "A-1042",
+    "expected_weight_g": 19.907
+   }
+  ],
+  "expected": {
+   "intent": "reject_settlement"
+  }
+ },
+ {
+  "id": "h2-08",
+  "lang": "hi",
+  "style": "",
+  "say": "parso se ek aur seth ke liye chain bana raha hoon",
+  "orders": [
+   {
+    "code": "A-1042",
+    "expected_weight_g": 19.907
+   }
+  ],
+  "expected": {
+   "intent": "declare_offplatform_work"
+  }
+ },
+ {
+  "id": "h2-09",
+  "lang": "hi",
+  "style": "two open orders",
+  "say": "A-1043 ka sona 12.345 gram aa gaya",
+  "orders": [
+   {
+    "code": "A-1042",
+    "expected_weight_g": 19.907
+   },
+   {
+    "code": "A-1043",
+    "expected_weight_g": 12.345
+   }
+  ],
+  "expected": {
+   "intent": "confirm_weight",
+   "weight_g": 12.345
+  }
+ },
+ {
+  "id": "h2-10",
+  "lang": "hi",
+  "style": "",
+  "say": "बारिश बहुत है आज",
+  "orders": [
+   {
+    "code": "A-1042",
+    "expected_weight_g": 19.907
+   }
+  ],
+  "expected": {
+   "intent": "other"
+  }
+ },
+ {
+  "id": "b2-01",
+  "lang": "bn",
+  "style": "digit by digit",
+  "say": "উনিশ দশমিক নয় শূন্য সাত গ্রাম, একদম ঠিক",
+  "orders": [
+   {
+    "code": "A-1042",
+    "expected_weight_g": 19.907
+   }
+  ],
+  "expected": {
+   "intent": "confirm_weight",
+   "weight_g": 19.907
+  }
+ },
+ {
+  "id": "b2-02",
+  "lang": "bn",
+  "style": "digit by digit",
+  "say": "ওজন কম, উনিশ দশমিক আট পাঁচ গ্রাম পেয়েছি",
+  "orders": [
+   {
+    "code": "A-1042",
+    "expected_weight_g": 19.907
+   }
+  ],
+  "expected": {
+   "intent": "dispute_weight",
+   "weight_g": 19.85
+  }
+ },
+ {
+  "id": "b2-03",
+  "lang": "bn",
+  "style": "",
+  "say": "চেন বানানো চলছে, কাল শেষ হবে",
+  "orders": [
+   {
+    "code": "A-1042",
+    "expected_weight_g": 19.907
+   }
+  ],
+  "expected": {
+   "intent": "report_progress"
+  }
+ },
+ {
+  "id": "b2-04",
+  "lang": "bn",
+  "style": "a week, not days",
+  "say": "এক সপ্তাহ লাগবে আরও",
+  "orders": [
+   {
+    "code": "A-1042",
+    "expected_weight_g": 19.907
+   }
+  ],
+  "expected": {
+   "intent": "report_delay"
+  }
+ },
+ {
+  "id": "b2-05",
+  "lang": "bn",
+  "style": "",
+  "say": "আমার মজুরিটা কবে পাব?",
+  "orders": [
+   {
+    "code": "A-1042",
+    "expected_weight_g": 19.907
+   }
+  ],
+  "expected": {
+   "intent": "ask_payment"
+  }
+ },
+ {
+  "id": "b2-06",
+  "lang": "bn",
+  "style": "",
+  "say": "হিসেবটা দেখলাম, ঠিকই আছে",
+  "orders": [
+   {
+    "code": "A-1042",
+    "expected_weight_g": 19.907
+   }
+  ],
+  "expected": {
+   "intent": "approve_settlement"
+  }
+ },
+ {
+  "id": "b2-07",
+  "lang": "bn",
+  "style": "'mismatch', 'won't sign'",
+  "say": "হিসেবে গরমিল আছে, আমি সই করব না",
+  "orders": [
+   {
+    "code": "A-1042",
+    "expected_weight_g": 19.907
+   }
+  ],
+  "expected": {
+   "intent": "reject_settlement"
+  }
+ },
+ {
+  "id": "b2-08",
+  "lang": "bn",
+  "style": "",
+  "say": "পাশের দোকানের এক মহাজনের কাজ নিয়েছি",
+  "orders": [
+   {
+    "code": "A-1042",
+    "expected_weight_g": 19.907
+   }
+  ],
+  "expected": {
+   "intent": "declare_offplatform_work"
+  }
+ },
+ {
+  "id": "b2-09",
+  "lang": "bn",
+  "style": "",
+  "say": "দাদা, চা খেয়েছেন?",
+  "orders": [
+   {
+    "code": "A-1042",
+    "expected_weight_g": 19.907
+   }
+  ],
+  "expected": {
+   "intent": "other"
+  }
+ },
+ {
+  "id": "b2-10",
+  "lang": "bn",
+  "style": "two open orders, roman",
+  "say": "A-1043 er 12.345 gram thik ache",
+  "orders": [
+   {
+    "code": "A-1042",
+    "expected_weight_g": 19.907
+   },
+   {
+    "code": "A-1043",
+    "expected_weight_g": 12.345
+   }
+  ],
+  "expected": {
+   "intent": "confirm_weight",
+   "weight_g": 12.345
+  }
+ },
+ {
+  "id": "k2-01",
+  "lang": "kn",
+  "style": "digit by digit",
+  "say": "ಹತ್ತೊಂಬತ್ತು ಪಾಯಿಂಟ್ ಒಂಬತ್ತು ಸೊನ್ನೆ ಏಳು ಗ್ರಾಂ ಬಂತು",
+  "orders": [
+   {
+    "code": "A-1042",
+    "expected_weight_g": 19.907
+   }
+  ],
+  "expected": {
+   "intent": "confirm_weight",
+   "weight_g": 19.907
+  }
+ },
+ {
+  "id": "k2-02",
+  "lang": "kn",
+  "style": "",
+  "say": "ತೂಕ ಸರಿ ಇಲ್ಲ, 19.85 ಗ್ರಾಂ ಅಷ್ಟೇ",
+  "orders": [
+   {
+    "code": "A-1042",
+    "expected_weight_g": 19.907
+   }
+  ],
+  "expected": {
+   "intent": "dispute_weight",
+   "weight_g": 19.85
+  }
+ },
+ {
+  "id": "k2-03",
+  "lang": "kn",
+  "style": "'almost finished'",
+  "say": "ಸರ ಕೆಲಸ ಮುಗಿತಾ ಬಂತು",
+  "orders": [
+   {
+    "code": "A-1042",
+    "expected_weight_g": 19.907
+   }
+  ],
+  "expected": {
+   "intent": "report_progress"
+  }
+ },
+ {
+  "id": "k2-04",
+  "lang": "kn",
+  "style": "",
+  "say": "ಮೂರು ದಿನ ಹೆಚ್ಚು ಬೇಕು",
+  "orders": [
+   {
+    "code": "A-1042",
+    "expected_weight_g": 19.907
+   }
+  ],
+  "expected": {
+   "intent": "report_delay",
+   "delay_days": 3
+  }
+ },
+ {
+  "id": "k2-05",
+  "lang": "kn",
+  "style": "",
+  "say": "ನನ್ನ ಕೂಲಿ ಯಾವಾಗ ಬರುತ್ತೆ",
+  "orders": [
+   {
+    "code": "A-1042",
+    "expected_weight_g": 19.907
+   }
+  ],
+  "expected": {
+   "intent": "ask_payment"
+  }
+ },
+ {
+  "id": "k2-06",
+  "lang": "kn",
+  "style": "",
+  "say": "ಲೆಕ್ಕ ನೋಡಿದೆ, ಎಲ್ಲಾ ಸರಿ",
+  "orders": [
+   {
+    "code": "A-1042",
+    "expected_weight_g": 19.907
+   }
+  ],
+  "expected": {
+   "intent": "approve_settlement"
+  }
+ },
+ {
+  "id": "k2-07",
+  "lang": "kn",
+  "style": "roman Kannada",
+  "say": "lekka tappagide, nanu oppalla",
+  "orders": [
+   {
+    "code": "A-1042",
+    "expected_weight_g": 19.907
+   }
+  ],
+  "expected": {
+   "intent": "reject_settlement"
+  }
+ },
+ {
+  "id": "k2-08",
+  "lang": "kn",
+  "style": "'another shop' in other words",
+  "say": "ಇನ್ನೊಂದು ಅಂಗಡಿಗೂ ಕೆಲಸ ಮಾಡ್ತೀನಿ",
+  "orders": [
+   {
+    "code": "A-1042",
+    "expected_weight_g": 19.907
+   }
+  ],
+  "expected": {
+   "intent": "declare_offplatform_work"
+  }
+ },
+ {
+  "id": "k2-09",
+  "lang": "kn",
+  "style": "",
+  "say": "ಊಟ ಆಯ್ತಾ?",
+  "orders": [
+   {
+    "code": "A-1042",
+    "expected_weight_g": 19.907
+   }
+  ],
+  "expected": {
+   "intent": "other"
+  }
+ },
+ {
+  "id": "e2-01",
+  "lang": "en",
+  "style": "English",
+  "say": "Received 19.907 g for A-1042. All good.",
+  "orders": [
+   {
+    "code": "A-1042",
+    "expected_weight_g": 19.907
+   }
+  ],
+  "expected": {
+   "intent": "confirm_weight",
+   "weight_g": 19.907
+  }
+ }
+]
