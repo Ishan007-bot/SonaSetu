@@ -1,0 +1,11 @@
+{
+  "voice_intent": {
+    "agent_id": "6b1e607da1408f543b98a855",
+    "model": "gpt-4o-mini",
+    "response_format": {
+      "type": "json_object"
+    },
+    "provisioned_at": "2026-12-13T09:31:46+00:00",
+    "smoke_answer": "{\"intent\":\"confirm_weight\",\"order_code\":\"A-1042\",\"weight_g\":19.907,\"delay_days\":null,\"language\":\"hi\",\"confidence\":0.95,\"reply_text\":\"A-1042, 19.907 ग्राम, सही है?\"}"
+  }
+}
