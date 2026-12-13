@@ -53,12 +53,16 @@ export function VantaBg({ kind = "fog", className = "", children, style }:
       if (onScreen) void start(); else stop();
     }, { rootMargin: "200px" });
     io.observe(el.current);
+    // Vanta sizes its canvas once; when the box grows (data arrives, layout changes), resize it with the box.
+    const ro = new ResizeObserver(() => effect?.resize?.());
+    ro.observe(el.current);
 
     start().catch(() => setLive(false));
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       cancelled = true;
       io.disconnect();
+      ro.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
       stop();
     };

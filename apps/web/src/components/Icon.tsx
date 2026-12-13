@@ -26,6 +26,8 @@ const PATHS: Record<string, string> = {
   rupee: "M7 4h10M7 8h10M7 4c4.4 0 6 1.8 6 4s-1.6 4-6 4h-.5L14 20",
   grid: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   doc: "M7 3h7l4 4v14H7zM14 3v4h4M9.5 12h6M9.5 16h6",
+  down: "M12 4v11M7 10l5 5 5-5M5 20h14",
+  calendar: "M5 6h14v14H5zM5 10h14M9 3v5M15 3v5",
   sparkle: "M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6",
   phone: "M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM11 18h2",
 };

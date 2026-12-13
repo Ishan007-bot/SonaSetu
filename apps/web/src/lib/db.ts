@@ -26,7 +26,10 @@ export interface OutboxItem {
   status: OutboxStatus;
   attempts: number;
   last_error?: string;
-  result?: { seq: number; hash: string; prev_hash: string; fine_mg: number; flags: string[]; synced_at: string };
+  result?: {
+    seq: number; hash: string; prev_hash: string; fine_mg: number; flags: string[]; synced_at: string;
+    challan?: { id: string; number: string; date: string } | null;     // Rule 55 challan made on the server (M5)
+  };
 }
 
 interface Meta { key: string; value: string }

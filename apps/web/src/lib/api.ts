@@ -32,7 +32,35 @@ export interface ReadResult {
   photo_id: string; reading_g: string | null; reader_a: string | null; reader_b: string | null;
   agreed: boolean; confidence: number; needs_manual: boolean; crop_url: string;
 }
-export interface IssueResult { order_code: string; status: string; entry: LedgerEntry; flags: string[]; duplicate: boolean }
+export interface ChallanBrief { id: string; number: string; date: string; direction: "out" | "back" }
+export interface IssueResult { order_code: string; status: string; entry: LedgerEntry; flags: string[]; duplicate: boolean; challan: ChallanBrief | null }
+export interface Challan extends ChallanBrief {
+  shop_id: string; order_id: string; order_code: string; hsn: string | null; description: string | null;
+  qty_g: number; value_paise: number; fine_mg: number; ledger_seq: number; missing: string[];
+  job_worker: string | null; job_worker_gstin: string | null; pdf_url: string;
+}
+export interface Party { name: string | null; address: string | null; gstin: string | null; registered: boolean; state_code: string | null; state: string }
+export interface ChallanDetail extends Challan {
+  payload: {
+    number: string; date: string; direction: string; purpose: string; consigner: Party; consignee: Party;
+    principal: Party; job_worker: Party; inter_state: boolean; place_of_supply: string | null;
+    order: { code: string; design: string | null; process: string; pieces: number | null };
+    lines: { hsn: string; description: string; uqc: string; qty_g: string; gross_mg: number; purity_ppt: number; fine_mg: number; value_paise: number }[];
+    total_gross_mg: number; total_fine_mg: number; total_value_paise: number; gold_rate_paise_per_g_fine: number;
+    tax: { applicable_rate_ppt: number; charged: boolean; note: string };
+    original_challan: { number: string; date: string } | null;
+    ledger: { seq: number; hash: string; prev_hash: string; url: string };
+  };
+}
+export type Itc04Period = "H1" | "H2" | "FY";
+export interface Itc04 {
+  period: { fy: string; code: Itc04Period; label: string; start: string; end: string; due: string };
+  table4: { headers: string[]; unverified_headers: string[]; rows: string[][] };
+  table5a: { headers: string[]; rows: string[][] };
+  totals: { sent_gross_mg: number; back_gross_mg: number; challans_out: number; challans_back: number; losses_gross_mg: number };
+  still_with_job_workers: string[];
+  note: string;
+}
 
 /** A response the server gave (4xx/5xx). Network failures throw TypeError instead. */
 export class HttpError extends Error {
@@ -79,6 +107,16 @@ export const api = {
   confirmReading: (photoId: string, reading: string) =>
     call<{ final_reading_mg: number; manual_override: boolean; flags: string[] }>(
       `/api/weighins/photos/${photoId}/confirm`, json({ reading_g: reading })),
+  challans: (shopId: string, q: { order_code?: string; direction?: string; start?: string; end?: string } = {}) => {
+    const p = new URLSearchParams({ shop_id: shopId });
+    Object.entries(q).forEach(([k, v]) => v && p.set(k, v));
+    return call<Challan[]>(`/api/challans?${p}`);
+  },
+  challan: (id: string) => call<ChallanDetail>(`/api/challans/${id}`),
+  itc04: (shopId: string, fy: string, period: Itc04Period) => call<Itc04>(`/api/itc04?shop_id=${shopId}&fy=${fy}&period=${period}`),
+  itc04Url: (shopId: string, fy: string, period: Itc04Period, table: "zip" | "4" | "5a" = "zip") =>
+    `/api/itc04/export?shop_id=${shopId}&fy=${fy}&period=${period}&table=${table}`,
+  pdfUrl: (id: string, download = false) => `/api/challans/${id}/pdf${download ? "?download=true" : ""}`,
   issue: (code: string, body: {
     client_uuid: string; client_created_at: string; gross_mg: number; purity_ppt: number;
     photo_id: string | null; qr_token_seen: string | null;

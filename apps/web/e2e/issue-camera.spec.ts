@@ -29,7 +29,7 @@ test("issue gold with the camera, online", async ({ page, request }) => {
   await page.getByTestId("role-jeweller").click();
   await page.getByRole("button", { name: "Send code" }).click();
   await page.getByTestId("otp-continue").click();
-  await page.getByTestId("shop-option").filter({ hasText: "Swarnarekha" }).click();
+  await page.getByTestId("shop-option").filter({ hasText: "Test Bench" }).click();
   await expect(page.getByTestId("gold-out")).toBeVisible();
 
   await page.goto(`/j/issue?order=${CODE}`);

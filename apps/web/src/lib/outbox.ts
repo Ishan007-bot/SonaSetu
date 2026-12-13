@@ -45,6 +45,7 @@ async function syncOne(item: OutboxItem): Promise<OutboxItem> {
     result: {
       seq: res.entry.seq, hash: res.entry.hash, prev_hash: res.entry.prev_hash,
       fine_mg: res.entry.fine_mg, flags: res.flags, synced_at: new Date().toISOString(),
+      challan: res.challan ? { id: res.challan.id, number: res.challan.number, date: res.challan.date } : null,
     },
   };
 }

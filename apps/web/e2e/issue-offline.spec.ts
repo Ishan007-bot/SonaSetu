@@ -10,7 +10,7 @@ const SHOTS = path.join(ROOT, "apps/web/e2e/screens");
 
 async function newDraft(request: APIRequestContext) {
   const shops = await (await request.get(`${API}/api/shops`)).json();
-  const shop = shops.find((s: { name: string }) => s.name.startsWith("Swarnarekha"));
+  const shop = shops.find((s: { name: string }) => s.name.startsWith("Test Bench"));
   expect(shop, "run the demo seed: python -m data.synth.generate").toBeTruthy();
   const karigars = await (await request.get(`${API}/api/shops/${shop.id}/karigars`)).json();
   const res = await request.post(`${API}/api/orders`, {
@@ -31,7 +31,7 @@ test("issue gold offline, then sync when back online", async ({ page, context, r
   await page.getByTestId("role-jeweller").click();
   await page.getByRole("button", { name: "Send code" }).click();
   await page.getByTestId("otp-continue").click();
-  await page.getByTestId("shop-option").filter({ hasText: "Swarnarekha" }).click();
+  await page.getByTestId("shop-option").filter({ hasText: "Test Bench" }).click();
   await expect(page.getByTestId("gold-out")).toBeVisible();
   await expect(page.getByTestId(`order-${order.code}`)).toBeVisible();
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
@@ -79,4 +79,13 @@ test("issue gold offline, then sync when back online", async ({ page, context, r
   const mine = entries.find((e: { order_id: string }) => e.order_id === order.id);
   expect(mine.photo_id).toBeTruthy();                              // the photo was uploaded on sync
   await expect(page.getByTestId("entry-hash")).toContainText(mine.hash.slice(0, 8));
+
+  // M5: sealing made the Rule 55 delivery challan, and the receipt links to it
+  const challans = await (await request.get(`${API}/api/challans?shop_id=${shop.id}&order_code=${order.code}`)).json();
+  expect(challans).toHaveLength(1);
+  expect(challans[0].direction).toBe("out");
+  expect(challans[0].missing).toEqual([]);
+  await expect(page.getByTestId("receipt-challan")).toContainText(challans[0].number);
+  const pdf = await request.get(`${API}${challans[0].pdf_url}`);
+  expect(pdf.headers()["content-type"]).toContain("application/pdf");
 });

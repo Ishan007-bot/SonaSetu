@@ -4,7 +4,7 @@ import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 
 const en = {
-  nav: { home: "Home", issue: "Issue gold", outbox: "Sync" },
+  nav: { home: "Home", issue: "Issue gold", compliance: "GST", outbox: "Sync" },
   status: {
     draft: "Ready to issue", issued: "With karigar", in_progress: "In progress", returned: "Returned",
     reconciled: "Reconciled", settled: "Settled", disputed: "Disputed", cancelled: "Cancelled",

@@ -77,6 +77,7 @@ function SyncChip() {
 const TABS = [
   { to: "/j", key: "home", icon: "home", hint: "Gold out, orders, due dates" },
   { to: "/j/issue", key: "issue", icon: "scale", hint: "Weigh and seal gold" },
+  { to: "/j/compliance", key: "compliance", icon: "doc", hint: "Challans and ITC-04" },
   { to: "/j/outbox", key: "outbox", icon: "sync", hint: "Waiting to sync" },
 ] as const;
 
@@ -211,7 +212,7 @@ function TopBar() {
   const { pathname } = useLocation();
   const today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
   return (
-    <header className="sticky top-0 z-30 border-b border-line/70 bg-cream/80 backdrop-blur-md">
+    <header className="sticky top-0 z-30 overflow-x-clip border-b border-line/70 bg-cream/80 backdrop-blur-md">
       <div className="mx-auto flex max-w-[78rem] items-center justify-between gap-4 px-8 py-3">
         <div>
           <p className="font-display text-xl">{greeting()}</p>

@@ -3,7 +3,7 @@
 Use it when there is no real scale at hand (demo, end-to-end test):
     docker compose exec api python -m data.synth.issue_photo --code A-1043 --reading 12.345
 Writes data/synth/issue_photos/<code>.jpg. Every such photo is synthetic.
-`--new-draft` first creates a fresh draft order for the demo shop (used by the camera E2E test)
+`--new-draft` first creates a fresh draft order for the test-bench shop (never the demo shop) (used by the camera E2E test)
 and prints "<code> <path>".
 """
 import argparse
@@ -18,7 +18,7 @@ from sqlalchemy import select
 from app.db import SessionLocal
 from app.models import Order
 from app.routers.orders import _next_code
-from data.synth.hero import KARIGAR_ID, SHOP_ID
+from data.synth.test_bench import KARIGAR_ID, SHOP_ID
 from ml.scale_ocr import render
 
 OUT_DIR = "data/synth/issue_photos"

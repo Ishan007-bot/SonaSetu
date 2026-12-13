@@ -10,6 +10,7 @@ import { Link, useParams } from "react-router-dom";
 import CountUp from "../components/bits/CountUp";
 import SpotlightCard from "../components/bits/SpotlightCard";
 import TiltedCard from "../components/bits/TiltedCard";
+import { ChallanRow } from "../components/ChallanRow";
 import { Icon } from "../components/Icon";
 import { daysLeft, StatusChip } from "../components/OrderTile";
 import { GoldReadout } from "../components/GoldReadout";
@@ -105,7 +106,35 @@ export default function OrderCard() {
       {!desktop && o.status === "draft" && !local && (
         <Link to={`/j/issue?order=${o.code}`} className="btn-gold h-14 text-lg"><Icon name="scale" /> Issue gold for {o.code}</Link>
       )}
+
+      <OrderChallans code={o.code} shopId={session.shopId} status={o.status} />
     </div>
+  );
+}
+
+/** The GST delivery challans for this order: one per movement of gold, made when it was sealed. */
+function OrderChallans({ code, shopId, status }: { code: string; shopId: string; status: string }) {
+  const q = useQuery({ queryKey: ["challans", shopId, "order", code, status], queryFn: () => api.challans(shopId, { order_code: code }) });
+  const box = useRef<HTMLElement>(null);
+  useGSAP(() => {
+    gsap.fromTo(".challan-row", { autoAlpha: 0, y: 18, rotateX: -40, transformPerspective: 700, transformOrigin: "50% 0%" },
+      { autoAlpha: 1, y: 0, rotateX: 0, stagger: 0.1, duration: 0.6, ease: "back.out(1.4)" });
+  }, { scope: box, dependencies: [q.data?.length] });
+  if (!q.data) return null;
+  return (
+    <section ref={box} className="grid grid-cols-1 gap-3" data-testid="order-challans">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <h2 className="text-2xl">Delivery challans</h2>
+        <Link to="/j/compliance" className="text-sm text-muted underline decoration-line underline-offset-4 hover:text-ink">All challans &amp; ITC-04</Link>
+      </div>
+      {q.data.length === 0 ? (
+        <p className="card p-4 text-muted">No challan yet. One is made automatically when gold is issued for this order.</p>
+      ) : (
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          {q.data.map((c) => <ChallanRow key={c.id} c={c} showOrder={false} />)}
+        </div>
+      )}
+    </section>
   );
 }
 

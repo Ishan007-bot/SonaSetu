@@ -7,6 +7,7 @@ import CountUp from "../../components/bits/CountUp";
 import DecryptedText from "../../components/bits/DecryptedText";
 import ShinyText from "../../components/bits/ShinyText";
 import { Icon } from "../../components/Icon";
+import { api } from "../../lib/api";
 import { db } from "../../lib/db";
 import { mgToGrams } from "../../lib/gold";
 
@@ -84,6 +85,18 @@ export function SealReceipt({ id, onAnother }: { id: string; onAnother: () => vo
             {item.result!.flags.map((f) => <span key={f} className="chip bg-warn/20 text-gold-soft">{f.replace(/_/g, " ")}</span>)}
           </div>
         )}
+        {synced && item.result!.challan && (
+          <a href={api.pdfUrl(item.result!.challan.id)} target="_blank" rel="noreferrer" data-testid="receipt-challan"
+            className="mt-4 flex items-center gap-3 rounded-2xl border border-gold/30 bg-gold/10 p-3 transition-colors hover:bg-gold/20">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gold text-ink"><Icon name="doc" /></span>
+            <span className="min-w-0">
+              <span className="block text-xs text-cream/60">GST delivery challan · Rule 55</span>
+              <span className="num block font-semibold text-gold">{item.result!.challan.number}</span>
+            </span>
+            <span className="ml-auto whitespace-nowrap text-sm text-cream/70">Open PDF</span>
+          </a>
+        )}
+        {!synced && <p className="mt-4 text-xs text-cream/50">The delivery challan is made when this entry is sealed.</p>}
       </div>
 
       <div className="grid grid-cols-2 gap-3">
