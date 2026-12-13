@@ -11,5 +11,207 @@
     "manual_rate": 0.6,
     "p95_latency_ms": 1171.8,
     "evaluated_at": "2026-12-12T11:56:01+00:00"
+  },
+  "voice": {
+    "text-script/fallback": {
+      "set": "text-script",
+      "path": "fallback",
+      "n": 20,
+      "correct": 20,
+      "accuracy": 1.0,
+      "by_language": {
+        "hi": "7/7",
+        "bn": "7/7",
+        "kn": "6/6"
+      },
+      "modes": {
+        "fallback": 20
+      },
+      "p95_latency_ms": 14,
+      "accept_m6": null,
+      "misses": [],
+      "at": "2026-12-13T09:34:36+00:00"
+    },
+    "text-roman/fallback": {
+      "set": "text-roman",
+      "path": "fallback",
+      "n": 20,
+      "correct": 20,
+      "accuracy": 1.0,
+      "by_language": {
+        "hi": "7/7",
+        "bn": "7/7",
+        "kn": "6/6"
+      },
+      "modes": {
+        "fallback": 20
+      },
+      "p95_latency_ms": 68,
+      "accept_m6": null,
+      "misses": [],
+      "at": "2026-12-13T09:35:33+00:00"
+    },
+    "text-script/lyzr": {
+      "set": "text-script",
+      "path": "lyzr",
+      "n": 20,
+      "correct": 20,
+      "accuracy": 1.0,
+      "by_language": {
+        "hi": "7/7",
+        "bn": "7/7",
+        "kn": "6/6"
+      },
+      "modes": {
+        "live": 20
+      },
+      "p95_latency_ms": 2766,
+      "accept_m6": null,
+      "misses": [],
+      "at": "2026-12-13T09:34:34+00:00"
+    },
+    "text-roman/lyzr": {
+      "set": "text-roman",
+      "path": "lyzr",
+      "n": 20,
+      "correct": 20,
+      "accuracy": 1.0,
+      "by_language": {
+        "hi": "7/7",
+        "bn": "7/7",
+        "kn": "6/6"
+      },
+      "modes": {
+        "live": 20
+      },
+      "p95_latency_ms": 2783,
+      "accept_m6": null,
+      "misses": [],
+      "at": "2026-12-13T09:35:27+00:00"
+    },
+    "voice_heldout-script/lyzr": {
+      "set": "voice_heldout-script",
+      "path": "lyzr",
+      "n": 31,
+      "correct": 31,
+      "accuracy": 1.0,
+      "by_language": {
+        "hi": "12/12",
+        "bn": "10/10",
+        "kn": "9/9"
+      },
+      "modes": {
+        "live": 31
+      },
+      "p95_latency_ms": 2884,
+      "accept_m6": null,
+      "misses": [],
+      "at": "2026-12-13T09:36:55+00:00"
+    },
+    "voice_heldout-script/fallback": {
+      "set": "voice_heldout-script",
+      "path": "fallback",
+      "n": 31,
+      "correct": 31,
+      "accuracy": 1.0,
+      "by_language": {
+        "hi": "12/12",
+        "bn": "10/10",
+        "kn": "9/9"
+      },
+      "modes": {
+        "fallback": 31
+      },
+      "p95_latency_ms": 17,
+      "accept_m6": null,
+      "misses": [],
+      "at": "2026-12-13T09:36:57+00:00"
+    },
+    "voice_heldout2-script/lyzr": {
+      "set": "voice_heldout2-script",
+      "path": "lyzr",
+      "n": 30,
+      "correct": 30,
+      "accuracy": 1.0,
+      "by_language": {
+        "hi": "10/10",
+        "bn": "10/10",
+        "kn": "9/9",
+        "en": "1/1"
+      },
+      "modes": {
+        "live": 30
+      },
+      "p95_latency_ms": 2604,
+      "accept_m6": null,
+      "misses": [],
+      "at": "2026-12-13T09:33:36+00:00"
+    },
+    "voice_heldout2-script/fallback": {
+      "set": "voice_heldout2-script",
+      "path": "fallback",
+      "n": 30,
+      "correct": 21,
+      "accuracy": 0.7,
+      "by_language": {
+        "hi": "6/10",
+        "bn": "8/10",
+        "kn": "6/9",
+        "en": "1/1"
+      },
+      "modes": {
+        "fallback": 30
+      },
+      "p95_latency_ms": 18,
+      "accept_m6": null,
+      "misses": [
+        {
+          "id": "h2-01",
+          "why": "intent dispute_weight != confirm_weight",
+          "transcript": "सेठ जी 19.907 ग्राम पूरा मिल गया कोई दिक्कत नहीं"
+        },
+        {
+          "id": "h2-02",
+          "why": "weight 0.017 != 19.89",
+          "transcript": "वज़न 19.890 है, 17 मिलीग्राम कम निकला"
+        },
+        {
+          "id": "h2-07",
+          "why": "intent approve_settlement != reject_settlement",
+          "transcript": "ये बिल मुझे मंजूर नहीं, घटत ज़्यादा लगाई है"
+        },
+        {
+          "id": "h2-08",
+          "why": "intent other != declare_offplatform_work",
+          "transcript": "parso se ek aur seth ke liye chain bana raha hoon"
+        },
+        {
+          "id": "b2-04",
+          "why": "intent other != report_delay",
+          "transcript": "এক সপ্তাহ লাগবে আরও"
+        },
+        {
+          "id": "b2-08",
+          "why": "intent other != declare_offplatform_work",
+          "transcript": "পাশের দোকানের এক মহাজনের কাজ নিয়েছি"
+        },
+        {
+          "id": "k2-03",
+          "why": "intent confirm_weight != report_progress",
+          "transcript": "ಸರ ಕೆಲಸ ಮುಗಿತಾ ಬಂತು"
+        },
+        {
+          "id": "k2-07",
+          "why": "intent other != reject_settlement",
+          "transcript": "lekka tappagide, nanu oppalla"
+        },
+        {
+          "id": "k2-08",
+          "why": "intent other != declare_offplatform_work",
+          "transcript": "ಇನ್ನೊಂದು ಅಂಗಡಿಗೂ ಕೆಲಸ ಮಾಡ್ತೀನಿ"
+        }
+      ],
+      "at": "2026-12-13T09:33:38+00:00"
+    }
   }
 }
