@@ -12,7 +12,8 @@ What we build and why: `../plan.md`. How we build it: `../build.md`.
 | M2 Orders, terms, mass balance, hero order seed | Done |
 | M3 Scale reader A + B + agreement, weigh-in API, manual path | Done (synthetic photos; real photos pending) |
 | M4 Installable app shell, Issue gold (camera + QR check), offline outbox, motion system | Done |
-| M5 onward | Not started |
+| M5 Rule 55 delivery challan PDF, ITC-04 Table 4 / 5A export, `/j/compliance` | Done (codes and rates to be confirmed by a CA) |
+| M6 onward | Not started |
 
 ## Run it
 
@@ -122,6 +123,30 @@ AnimatedContent, Noise), fetched with `npm run bits`. System reduced-motion or t
 `npm run shots` / `npm run shots:app` capture laptop and phone screenshots into `e2e/screens/` (dev server running).
 
 Docker: `docker compose --profile full up -d --build web` serves the built app with nginx on :5173 (Dockerfile written, not yet built here).
+
+## M5 endpoints
+
+| Method | Path | What |
+|---|---|---|
+| GET | `/api/challans?shop_id&order_code?&direction?&start?&end?` | delivery challans (made automatically when an ISSUE or RETURN_PIECE entry is sealed); `missing` lists any Rule 55 field still empty |
+| GET | `/api/challans/{id}` | one challan with its frozen payload |
+| GET | `/api/challans/{id}/pdf?download=` | A4 PDF, three copies (consignee / transporter / consigner), QR to the ledger entry |
+| GET | `/api/ledger/{shop_id}/entries/{seq}?hash=` | the entry behind a challan QR and whether the hash matches |
+| GET | `/api/itc04?shop_id&fy=26-27&period=H1\|H2\|FY` | ITC-04 preview: Table 4 (sent out), Table 5A (came back, with losses), totals, due date |
+| GET | `/api/itc04/export?...&table=zip\|4\|5a` | CSVs in the GSTN offline-tool column order (UTF-8 BOM, CRLF); zip adds a README |
+
+Challan numbers are `DC/26-27/00001`: per shop, per financial year, at most 16 characters (Rule 55). HSN/SAC codes,
+rates and the demo gold rate for the value column live in `services/api/app/gst.py`; have a CA confirm them.
+The last four Table 4 headers (Supplier's Type, Tax Rate%, Cess, Action) come from the GSTN manual's field list,
+because the GST portal was not reachable from here; check them against the offline tool before filing.
+
+**Web:** `/j/compliance` (nav tab "GST") — period picker (FY, Apr–Sep, Oct–Mar, full year) with the ITC-04 due-date
+chip, a Vanta WAVES hero with sent / came back / lost bars drawn to scale (GSAP), a Rule 55 check card, ITC-04 Table 4
+/ 5A preview with zip and CSV downloads, and the challan list (rows fold in on scroll; opening a PDF draws a progress
+line). The seal receipt and the order card link to their challans.
+
+**Test bench shop:** end-to-end tests now use "Test Bench Jewellers (e2e)", so the demo shop stays clean. Reset the
+database once before the jury demo (M14) to clear older test orders.
 
 ## Rules the code enforces
 
