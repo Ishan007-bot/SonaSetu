@@ -14,7 +14,8 @@ What we build and why: `../plan.md`. How we build it: `../build.md`.
 | M4 Installable app shell, Issue gold (camera + QR check), offline outbox, motion system | Done |
 | M5 Rule 55 delivery challan PDF, ITC-04 Table 4 / 5A export, `/j/compliance` | Done (codes and rates to be confirmed by a CA) |
 | M6 Speech adapter, number normaliser, Voice Intent Agent (Lyzr), `/j/voice` | Done for text (20/20 live Lyzr); recorded-audio acceptance waits for a Sarvam key and 20 recordings |
-| M7 onward | Not started |
+| M7 Tool API, Order Agent on Lyzr, Control Room trace (`/control`) | Done (live on Lyzr gpt-4o; tool calls relayed by the API until a public URL exists) |
+| M8 onward | Not started |
 
 ## Run it
 
@@ -198,6 +199,43 @@ Record the 20 notes on `/j/voice` → "Acceptance set" (each speaker ticks conse
 28-bar waveform from the microphone (GSAP `quickTo` on the ticker), language picker, typed-note card with examples,
 and the four-step pipeline (Heard → Numbers → Agent → Reply) drawn along a gold rail, with the agent mode chip,
 confidence ring, weight readout and the ledger check.
+
+## M7 endpoints
+
+| Method | Path | What |
+|---|---|---|
+| GET | `/tools/orders/{code}` · `/tools/orders/{code}/ledger` · `/tools/karigars/{id}/load` · `/tools/terms` | read tools (header `X-Tools-Key`, `run_id`) |
+| POST | `/tools/messages` · `/tools/followups` · `/tools/proposals/reassign` · `/tools/challans/request` · `/tools/handoffs` | propose-only tools; every call becomes an agent step |
+| POST | `/tools/settlements/compute` · `/tools/settlements/propose` | answer "available from M11" until the settlement engine exists |
+| GET | `/api/control-room/snapshot?shop_id` | runs with steps, order map, last 10 chain blocks, verify, KPIs, queued messages |
+| GET | `/api/control-room/stream?shop_id` | Server-Sent Events: `agent.run`, `agent.step`, `ledger.committed`, `order.status`, `order.created`, `message.queued`, `chain.tampered`, `chain.restored`, `mode.changed` |
+| GET | `/api/control-room/runs/{id}` | one run with its input, output and steps |
+| GET/POST | `/api/control-room/mode` | demo-safe mode `auto` / `replay` / `off` (POST needs `X-Admin-Key`) |
+
+**How the Order Agent works.** Events are published only after their transaction commits, then queued on a small
+worker pool (one run per order at a time): `order.created`, ledger `ISSUE`, `RETURN_PIECE`, `RETURN_SCRAP`, and
+`followup.due` (a 30-second clock). Each turn the Lyzr agent answers with the tools it wants
+(`{"tool_calls": [...]}`) or its final summary; the API runs the tools, logs each one and sends the results back
+(at most 5 turns). Lyzr can call the same tools over HTTP (`lyzr/tools_openapi.yaml`, `X-Tools-Key`) once the API
+has a public URL; the trace is identical either way. If Lyzr fails on a turn, the rest of the run follows the
+rule-based plan (build.md 7.5) and the run shows "fallback". Messages are templates in the karigar's language; code
+fills every weight, purity and challan number, and a note to the jeweller may not contain digits or blame words.
+There is no tool to approve, pay, edit or delete.
+
+```bash
+docker compose exec api python -m lyzr.provision order     # creates/updates the Order Agent (gpt-4o, JSON mode)
+```
+
+Set `TOOLS_API_KEY` (any long random string) and `ADMIN_KEY` in `.env`. The Order Agent is `6b1e6ae4a1408f543b98a8a1`
+in `lyzr/agents/ids.json`.
+
+**Web:** `/control` (link in the sidebar and the phone header; `?shop=<id>` for another shop). Vanta NET behind
+everything; live dot for the stream; KPIs with CountUp; the agent trace (React Bits AnimatedList of runs, the chosen
+run's tool calls drawn along a gold rail as they stream in, message bubbles in the karigar's script, mode chip per
+run); the order map (GSAP Flip moves a card between columns when its status changes, a gold glow while its agent
+works); queued messages; the ledger chain (new blocks drop in, the head hash decrypts, tamper shakes the block and
+draws a red break line, restore). A demo form issues gold to a draft order from the laptop. Admin unlock (the
+`ADMIN_KEY`, kept for the browser session) enables the mode switch and the tamper demo.
 
 ## Rules the code enforces
 
