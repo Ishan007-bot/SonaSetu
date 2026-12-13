@@ -51,6 +51,7 @@ class Karigar(Base):
     gstin: Mapped[str | None]
     skills: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
     languages: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
+    state_code: Mapped[str | None]
 
 
 class Terms(Base):
@@ -190,7 +191,7 @@ class Challan(Base):
     id: Mapped[uuid.UUID] = _pk()
     shop_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     order_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
-    number: Mapped[str | None] = mapped_column(unique=True)
+    number: Mapped[str | None]
     date: Mapped[date | None]
     direction: Mapped[str | None]
     hsn: Mapped[str | None]
@@ -199,6 +200,8 @@ class Challan(Base):
     value_paise: Mapped[int | None] = mapped_column(BigInteger)
     pdf_path: Mapped[str | None]
     payload: Mapped[dict | None] = mapped_column(JSONB)
+    ledger_entry_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("ledger_entries.id"), unique=True)
+    created_at: Mapped[datetime | None] = mapped_column(server_default="now()")
 
 
 class Settlement(Base):

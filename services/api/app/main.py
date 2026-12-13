@@ -1,14 +1,15 @@
 from fastapi import FastAPI
 
-from app.routers import control_room, ledger, orders, shops, terms, weighins
+from app.routers import challans, control_room, ledger, orders, shops, terms, weighins
 
-app = FastAPI(title="SonaSetu API", version="0.4.0")
+app = FastAPI(title="SonaSetu API", version="0.5.0")
 app.include_router(ledger.router)
 app.include_router(control_room.router)
 app.include_router(orders.router)
 app.include_router(terms.router)
 app.include_router(weighins.router)
 app.include_router(shops.router)
+app.include_router(challans.router)
 
 
 @app.get("/api/health")

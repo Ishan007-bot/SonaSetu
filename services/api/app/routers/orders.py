@@ -12,9 +12,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db import get_session
+from app.domain import challan as challans
 from app.domain import ledger, massbalance
-from app.models import Karigar, LedgerEntry, Order, Photo, Shop, Terms
-from app.schemas import (BalanceOut, IssueIn, IssueOut, LedgerEntryOut, OrderDetailOut, OrderIn,
+from app.models import Challan, Karigar, LedgerEntry, Order, Photo, Shop, Terms
+from app.schemas import (BalanceOut, ChallanBrief, IssueIn, IssueOut, LedgerEntryOut, OrderDetailOut, OrderIn,
                          OrderOut, OrderStatus, StatusIn, TermsOut)
 
 router = APIRouter(prefix="/api/orders", tags=["orders"])
@@ -112,9 +113,11 @@ def change_status(code: str, body: StatusIn, session: Session = Depends(get_sess
     return order
 
 
-def _issue_out(order: Order, entry: LedgerEntry, flags: list[str], duplicate: bool) -> IssueOut:
+def _issue_out(order: Order, entry: LedgerEntry, flags: list[str], duplicate: bool, session: Session) -> IssueOut:
+    c = session.scalar(select(Challan).where(Challan.ledger_entry_id == entry.id))
     return IssueOut(order_code=order.code, status=order.status,
-                    entry=LedgerEntryOut.model_validate(entry), flags=flags, duplicate=duplicate)
+                    entry=LedgerEntryOut.model_validate(entry), flags=flags, duplicate=duplicate,
+                    challan=ChallanBrief(id=c.id, number=c.number, date=c.date, direction=c.direction) if c else None)
 
 
 @router.post("/{code}/issue", response_model=IssueOut)
@@ -130,7 +133,7 @@ def issue_gold(code: str, body: IssueIn, session: Session = Depends(get_session)
     if done is not None:
         if done.order_id != order.id:
             raise HTTPException(status_code=409, detail="client_uuid already used for another order")
-        return _issue_out(order, done, [], duplicate=True)
+        return _issue_out(order, done, [], duplicate=True, session=session)
     if order.status != "draft":
         raise HTTPException(status_code=409, detail=f"order {code} is {order.status}; only a draft can be issued")
 
@@ -151,18 +154,19 @@ def issue_gold(code: str, body: IssueIn, session: Session = Depends(get_session)
     else:
         flags.append("no_photo")
 
-    entry = ledger.append(session, order.shop_id, kind="ISSUE", order_id=order.id,
-                          gross_mg=body.gross_mg, purity_ppt=body.purity_ppt,
-                          purity_status="declared", photo_id=body.photo_id,
-                          client_created_at=body.client_created_at, client_uuid=body.client_uuid)
-    order.status = "issued"
     try:
+        entry = ledger.append(session, order.shop_id, kind="ISSUE", order_id=order.id,
+                              gross_mg=body.gross_mg, purity_ppt=body.purity_ppt,
+                              purity_status="declared", photo_id=body.photo_id,
+                              client_created_at=body.client_created_at, client_uuid=body.client_uuid)
+        order.status = "issued"
+        challans.create_for_entry(session, entry)   # Rule 55 challan travels with the gold (build.md 5.6)
         session.commit()
     except IntegrityError:                      # the same client_uuid raced in on another request
         session.rollback()
         done = session.scalar(select(LedgerEntry).where(LedgerEntry.client_uuid == body.client_uuid))
         if done is None:
             raise
-        return _issue_out(get_order_or_404(session, code), done, [], duplicate=True)
+        return _issue_out(get_order_or_404(session, code), done, [], duplicate=True, session=session)
     session.refresh(order)
-    return _issue_out(order, entry, flags, duplicate=False)
+    return _issue_out(order, entry, flags, duplicate=False, session=session)

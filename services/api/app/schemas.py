@@ -175,6 +175,7 @@ class IssueOut(BaseModel):
     entry: LedgerEntryOut
     flags: list[str]
     duplicate: bool = Field(description="True when this client_uuid was already synced")
+    challan: "ChallanBrief | None" = None
 
 
 # ---------- shops and karigars ----------
@@ -203,3 +204,31 @@ class ShopSummaryOut(BaseModel):
     orders_by_status: dict[str, int]
     due_soon: list[str] = Field(description="Open orders due within 2 days or overdue")
     ledger_entries: int
+
+
+class ChallanBrief(BaseModel):
+    id: uuid.UUID
+    number: str
+    date: date
+    direction: str
+
+
+class ChallanOut(ChallanBrief):
+    model_config = ConfigDict(from_attributes=True)
+    shop_id: uuid.UUID
+    order_id: uuid.UUID
+    order_code: str
+    hsn: str | None
+    description: str | None
+    qty_g: float
+    value_paise: int
+    fine_mg: int
+    ledger_seq: int
+    missing: list[str]
+    job_worker: str | None
+    job_worker_gstin: str | None
+    pdf_url: str
+
+
+class ChallanDetailOut(ChallanOut):
+    payload: dict

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Delivery challan {{ c.number }}</title>
+<style>
+  @font-face { font-family: "Fraunces"; src: url("fonts/fraunces-latin-wght-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Inter"; src: url("fonts/inter-latin-wght-normal.woff2") format("woff2"); }
+  @page { size: A4; margin: 14mm 14mm 16mm; @bottom-center { content: "{{ c.number }} · page " counter(page) " of " counter(pages); font: 8pt Inter, "DejaVu Sans", sans-serif; color: #6b5f4d; } }
+  * { box-sizing: border-box; }
+  body { font: 9.4pt/1.45 Inter, "DejaVu Sans", sans-serif; color: #1C1812; margin: 0; }
+  .copy { page-break-after: always; }
+  .copy:last-child { page-break-after: auto; }
+  .band { background: #1C1812; color: #FAF6EE; border-radius: 10px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; }
+  .brand { font: 600 17pt Fraunces, "DejaVu Serif", serif; color: #D9A441; letter-spacing: -0.2pt; }
+  .brand small { display: block; font: 7.5pt Inter, sans-serif; color: #c8bba3; letter-spacing: 0.4pt; }
+  .title { text-align: right; }
+  .title b { display: block; font: 600 13pt Fraunces, serif; }
+  .title span { font-size: 8pt; color: #F1D9A6; text-transform: uppercase; letter-spacing: 1.2pt; }
+  .meta { display: flex; gap: 10px; margin-top: 10px; }
+  .meta > div { flex: 1; border: 1px solid #E4D9C3; border-radius: 8px; padding: 7px 10px; background: #FAF6EE; }
+  .k { font-size: 7.2pt; text-transform: uppercase; letter-spacing: 0.9pt; color: #6b5f4d; }
+  .v { font-weight: 600; font-size: 10pt; }
+  .parties { display: flex; gap: 10px; margin-top: 10px; }
+  .party { flex: 1; border: 1px solid #E4D9C3; border-radius: 8px; padding: 9px 11px; }
+  .party h3 { margin: 0 0 4px; font: 600 8pt Inter, sans-serif; text-transform: uppercase; letter-spacing: 1pt; color: #A8761F; }
+  .party .name { font: 600 11pt Fraunces, serif; }
+  .unreg { color: #9a5b00; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  th { background: #F3ECDD; text-align: left; font-size: 7.4pt; text-transform: uppercase; letter-spacing: 0.7pt; color: #3a3227; padding: 6px 7px; border-bottom: 1.5px solid #1C1812; }
+  td { padding: 7px; border-bottom: 1px solid #E4D9C3; vertical-align: top; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tfoot td { font-weight: 700; border-bottom: none; border-top: 1.5px solid #1C1812; }
+  .notes { display: flex; gap: 12px; margin-top: 12px; }
+  .box { flex: 1; border: 1px solid #E4D9C3; border-radius: 8px; padding: 8px 11px; font-size: 8.4pt; }
+  .proof { display: flex; gap: 12px; align-items: center; margin-top: 12px; border: 1px dashed #A8761F; border-radius: 10px; padding: 10px 12px; }
+  .proof svg { width: 26mm; height: 26mm; flex: none; }
+  .hash { font: 7.4pt "DejaVu Sans Mono", monospace; word-break: break-all; color: #3a3227; }
+  .sign { display: flex; gap: 18px; margin-top: 18px; }
+  .sign > div { flex: 1; padding-top: 16mm; font-size: 8pt; color: #3a3227; }
+  .sign > div span { display: block; border-top: 1px solid #1C1812; padding-top: 5px; }
+  .missing { margin-top: 10px; background: #fbeae8; color: #a3332a; border-radius: 8px; padding: 7px 11px; font-size: 8.4pt; }
+  .demo { margin-top: 8px; font-size: 7.6pt; color: #6b5f4d; }
+</style>
+</head>
+<body>
+{% for copy in copies %}
+<section class="copy">
+  <div class="band">
+    <div class="brand">SonaSetu<small>GOLD JOB-WORK LEDGER</small></div>
+    <div class="title"><b>Delivery challan{% if c.direction == "back" %} · return{% endif %}</b><span>{{ copy }}</span></div>
+  </div>
+
+  <div class="meta">
+    <div><span class="k">Challan number</span><div class="v">{{ c.number }}</div></div>
+    <div><span class="k">Challan date</span><div class="v">{{ date_text }}</div></div>
+    <div><span class="k">Order</span><div class="v">{{ c.order.code }}</div></div>
+    <div><span class="k">{% if c.inter_state %}Place of supply{% else %}Movement{% endif %}</span>
+      <div class="v">{% if c.inter_state %}{{ c.place_of_supply }}{% else %}Within {{ state_name }}{% endif %}</div></div>
+  </div>
+
+  <div class="parties">
+    {% for role, p in (("Sender (consigner)", c.consigner), ("Receiver (consignee)", c.consignee)) %}
+    <div class="party">
+      <h3>{{ role }}{% if p is sameas c.job_worker or p == c.job_worker %} · job worker{% else %} · principal{% endif %}</h3>
+      <div class="name">{{ p.name or "—" }}</div>
+      <div>{{ p.address or "Address not recorded" }}</div>
+      <div><span class="k">GSTIN</span> {% if p.gstin %}<b>{{ p.gstin }}</b>{% else %}<span class="unreg">Unregistered</span>{% endif %}</div>
+      <div><span class="k">State</span> {{ p.state or "—" }}</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <table>
+    <thead><tr>
+      <th>#</th><th>HSN</th><th>Description of goods</th><th class="num">Qty</th><th>UQC</th>
+      <th class="num">Purity</th><th class="num">Fine gold (g)</th><th class="num">Value (₹)</th>
+    </tr></thead>
+    <tbody>
+    {% for ln in c.lines %}
+      <tr><td>{{ loop.index }}</td><td>{{ ln.hsn }}</td><td>{{ ln.description }}</td><td class="num">{{ ln.qty_g }}</td>
+        <td>{{ ln.uqc }}</td><td class="num">{{ ln.purity_ppt }}</td><td class="num">{{ ln.fine_mg | grams }}</td>
+        <td class="num">{{ ln.value_paise | rupees }}</td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><td></td><td></td><td>Total</td><td class="num">{{ c.total_gross_mg | grams }}</td><td>{{ c.lines[0].uqc }}</td>
+      <td></td><td class="num">{{ c.total_fine_mg | grams }}</td><td class="num">{{ c.total_value_paise | rupees }}</td></tr></tfoot>
+  </table>
+
+  <div class="notes">
+    <div class="box"><span class="k">Purpose</span><br>{{ c.purpose }}.
+      {% if c.original_challan %}<br><span class="k">Against original challan</span> {{ c.original_challan.number }} dated {{ original_date_text }}{% endif %}</div>
+    <div class="box"><span class="k">Tax</span><br>Rate applicable to the goods: {{ (c.tax.applicable_rate_ppt / 10) | round(1) }}%
+      ({% if c.inter_state %}IGST{% else %}CGST + SGST{% endif %}). Tax amount: ₹0.00. {{ c.tax.note }}</div>
+    <div class="box"><span class="k">Value basis</span><br>Fine gold × ₹{{ rate_text }} per g. {{ c.rate_note }}</div>
+  </div>
+
+  <div class="proof">
+    {{ qr | safe }}
+    <div>
+      <div class="k">Sealed in the SonaSetu ledger · entry #{{ c.ledger.seq }}</div>
+      <div class="hash">SHA-256 {{ c.ledger.hash }}</div>
+      <div class="hash">previous {{ c.ledger.prev_hash }}</div>
+      <div style="font-size:8pt;margin-top:4px">Scan to check this entry against the shop's hash chain. Any edit to the entry changes its fingerprint.</div>
+    </div>
+  </div>
+
+  {% if missing %}
+  <div class="missing"><b>Fields to complete before this challan is used:</b> {{ missing | join(", ") }}.</div>
+  {% endif %}
+
+  <div class="sign">
+    <div><span>Signature or digital signature of the sender{% if c.consigner.name %} ({{ c.consigner.name }}){% endif %}</span></div>
+    <div><span>Received by (name, signature, date)</span></div>
+  </div>
+  {% if c.synthetic %}<p class="demo">Prototype document generated from synthetic demo data. Names, addresses and GSTINs are invented.</p>{% endif %}
+</section>
+{% endfor %}
+</body>
+</html>
