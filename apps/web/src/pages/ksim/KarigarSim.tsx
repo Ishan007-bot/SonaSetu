@@ -375,7 +375,10 @@ export default function KarigarSim() {
 
         {/* side panel: laptop only */}
         <aside className="sim-side hidden w-[22rem] shrink-0 flex-col gap-4 md:flex">
-          <Link to="/control" className="flex items-center gap-2 text-sm text-cream/60 hover:text-gold"><Icon name="back" className="size-4" />Control Room</Link>
+          <div className="flex items-center justify-between">
+            <Link to="/control" className="flex items-center gap-2 text-sm text-cream/60 hover:text-gold"><Icon name="back" className="size-4" />Control Room</Link>
+            {kid && <Link to={`/passport/${kid}`} className="flex items-center gap-1.5 text-sm text-gold hover:underline" data-testid="open-passport"><Icon name="shield" className="size-4" />Work Passport</Link>}
+          </div>
           <div>
             <p className="label !text-gold-soft/70">Karigar phone · simulator</p>
             <h1 className="mt-1 font-display text-4xl leading-tight">No app. <ShinyText text="Just a voice note." speed={3} className="text-gold" /></h1>

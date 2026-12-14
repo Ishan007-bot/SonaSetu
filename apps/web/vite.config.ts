@@ -40,8 +40,8 @@ export default defineConfig({
       },
     }),
   ],
-  server: { port: 5173, proxy: { "/api": API } },
-  preview: { port: 4173, proxy: { "/api": API } },
+  server: { port: 5173, proxy: { "/api": API, "/.well-known": API } },
+  preview: { port: 4173, proxy: { "/api": API, "/.well-known": API } },
   build: {
     target: "es2022",
     rollupOptions: {

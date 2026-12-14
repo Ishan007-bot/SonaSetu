@@ -17,6 +17,8 @@ const KarigarSim = lazy(() => import("./pages/ksim/KarigarSim"));
 const ReceiveReturn = lazy(() => import("./pages/receive/ReceiveReturn"));
 const Refiner = lazy(() => import("./pages/refiner/Refiner"));
 const Settlement = lazy(() => import("./pages/settle/Settlement"));
+const Passport = lazy(() => import("./pages/passport/Passport"));
+const Verify = lazy(() => import("./pages/passport/Verify"));
 
 function Jeweller({ children }: { children: React.ReactNode }) {
   const session = useSession();
@@ -32,6 +34,8 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/control" element={<Suspense fallback={<div className="min-h-dvh bg-ink" />}><Control /></Suspense>} />
       <Route path="/k-sim" element={<Suspense fallback={<div className="min-h-dvh bg-ink" />}><KarigarSim /></Suspense>} />
+      <Route path="/passport/:karigarId" element={<Suspense fallback={<div className="min-h-dvh bg-ink" />}><Passport /></Suspense>} />
+      <Route path="/verify/:token" element={<Suspense fallback={<div className="min-h-dvh bg-paper" />}><Verify /></Suspense>} />
       <Route path="/refiner" element={<Suspense fallback={<div className="min-h-dvh bg-ink" />}><Refiner /></Suspense>} />
       <Route path="/j" element={<Jeweller><Home /></Jeweller>} />
       <Route path="/j/issue" element={<Jeweller><IssueGold /></Jeweller>} />

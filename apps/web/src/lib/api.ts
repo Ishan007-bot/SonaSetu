@@ -378,3 +378,23 @@ export const settlements = {
   decide: (id: string, decision: "approve" | "reject") => call<SettlementView>(`/api/settlements/${id}/approve`, json({ decision })),
   pay: (id: string) => call<SettlementView>(`/api/settlements/${id}/pay`, { method: "POST" }),
 };
+
+// ---------------------------------------------------------------- M12 work passport
+export interface PassportSummary {
+  orders_completed: number; months_active: number; shops_worked_with: number; on_time_pct: number | null;
+  orders_with_due_date: number; process: string | null; median_wastage_pct: string | null; process_median_wastage_pct: string | null;
+}
+export interface PassportConsentView { share_volume: boolean; share_ontime: boolean; share_wastage: boolean; updated_at: string | null }
+export interface PassportCard {
+  karigar_id: string; name: string; skills: string[]; synthetic: boolean; summary: PassportSummary;
+  consent: PassportConsentView; shares: { token: string; audience: string; expires_at: string; consented: string[] }[];
+}
+export interface ServedPassport { token: string; payload_text: string; signature: string; alg: string; key_url: string; expired: boolean }
+export const passport = {
+  card: (k: string) => call<PassportCard>(`/api/passport/${k}`),
+  consent: (k: string, c: Partial<PassportConsentView>) => call<PassportConsentView>(`/api/passport/${k}/consent`, { ...json(c), method: "PUT" }),
+  share: (k: string, audience: string, days: number) =>
+    call<ServedPassport & { verify_path: string; expires_at: string }>(`/api/passport/${k}/share`, json({ audience, days })),
+  served: (token: string) => call<ServedPassport>(`/api/verify/${token}`),
+  key: () => call<{ alg: string; issuer: string; public_key: string }>("/.well-known/sonasetu-passport-key"),
+};

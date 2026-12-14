@@ -20,6 +20,8 @@
     "@gsap/react": "^2.1.2",
     "@hugeicons/core-free-icons": "^4.3.3",
     "@hugeicons/react": "^1.1.10",
+    "@noble/ed25519": "^2.3.0",
+    "@noble/hashes": "^1.8.2",
     "@tanstack/react-query": "^5.62.0",
     "dexie": "^4.0.10",
     "dexie-react-hooks": "^1.1.7",
