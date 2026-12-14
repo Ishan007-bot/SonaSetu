@@ -13,6 +13,7 @@ from app.models import WastageParams
 from data.synth.compliance import seed_compliance
 from data.synth.drafts import seed_drafts
 from data.synth.hero import seed_hero
+from data.synth import hero_lot
 from data.synth.history import seed_history
 from data.synth.test_bench import seed_test_bench
 
@@ -32,12 +33,14 @@ def main() -> None:
         fit = None
         if not args.no_fit and (history is not None or session.query(WastageParams).count() == 0):
             fit = wastage.fit(session, seed=args.seed)          # build.md 5.5: fit after seeding
+        lot = hero_lot.write(session)                            # M10: the hero slip, not yet confirmed
     print(f"{order.code}: issued {b['issued']} mg fine, observed loss {b['observed_loss']} mg "
           f"({b['wastage_ppt'] / 10:.1f}%), status {order.status}")
     print(f"draft orders added: {', '.join(drafts) or 'none (already there)'}")
     print(f"challans created: {', '.join(made) or 'none needed'}")
     print(f"test bench shop: {'added' if bench else 'already there'}")
     print(f"history: {json.dumps(history) if history else 'already there'}")
+    print(f"refiner: hero slip {lot['slip']} prints {lot['recovered_mg']} mg fine (A-1042 gets 620 mg on confirm)")
     if fit:
         print(f"wastage model: {json.dumps({k: fit[k] for k in ('fitted', 'returns', 'groups', 'rhat_max', 'processes') if k in fit})}")
 

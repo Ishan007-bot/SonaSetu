@@ -1,0 +1,44 @@
+[
+ {
+  "id": "hero",
+  "file": "hero_A-1042.jpg",
+  "title": "Sri Lakshmi Refinery \u00b7 LOT/2612/0457",
+  "note": "Subrata Das's sweepings, 1 Nov - 4 Dec: A-1042 and a Kanaka order",
+  "karigar_id": "acc1131e-6293-55be-a4ce-7cbf28bc1073",
+  "declared_off_platform_mg": 4000,
+  "label": {
+   "file": "hero_A-1042.jpg",
+   "layout": "certificate",
+   "refiner_name": "Sri Lakshmi Refinery",
+   "lot_no": "LOT/2612/0457",
+   "date": "2026-12-04",
+   "customer_name": "Subrata Das",
+   "gross_weight_g": "1.474",
+   "fineness_ppt": "612",
+   "fine_weight_g": "0.902",
+   "period_start": "2026-11-01",
+   "period_end": "2026-12-04"
+  }
+ },
+ {
+  "id": "misprint",
+  "file": "misprint.jpg",
+  "title": "Navaratna Melting Works \u00b7 RL/2612/0911",
+  "note": "the fine gold printed does not match gross x fineness",
+  "karigar_id": "acc1131e-6293-55be-a4ce-7cbf28bc1073",
+  "declared_off_platform_mg": 4000,
+  "label": {
+   "file": "misprint.jpg",
+   "layout": "receipt",
+   "refiner_name": "Navaratna Melting Works",
+   "lot_no": "RL/2612/0911",
+   "date": "2026-12-04",
+   "customer_name": "Subrata Das",
+   "gross_weight_g": "1.474",
+   "fineness_ppt": "612",
+   "fine_weight_g": "1.312",
+   "period_start": "2026-11-01",
+   "period_end": "2026-12-04"
+  }
+ }
+]
