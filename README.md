@@ -18,7 +18,8 @@ What we build and why: `../plan.md`. How we build it: `../build.md`.
 | M8 Karigar channel: simulator (`/k-sim`), inbound voice notes, confirmations, spoken receipts | Done (live on Lyzr and Sarvam) |
 | M9 Wastage model fit, Wastage Explainer (Lyzr), Receive return screen, order timeline | Done (planted over-loss flagged, neutral explanation live; recall 0.92, precision 0.95 at the p90 rule) |
 | M10 Refiner slip OCR, Slip Reader (Lyzr), allocation, the pour | Done (A-1042 6.5% → 3.1%, unattributed shown, sums exact; slip fields 0.993 on 60 slips, 1.000 on 30 held out) |
-| M11 onward | Not started |
+| M11 Settlement, two approvals (app + karigar voice), Settlement Agent (Lyzr), simulated UPI | Done (cannot pay without both approvals: tested in pytest and Playwright) |
+| M12 onward | Not started |
 
 ## Run it
 
@@ -213,7 +214,7 @@ cleaner than a karigar on a phone, so real recordings will score lower.
 |---|---|---|
 | GET | `/tools/orders/{code}` · `/tools/orders/{code}/ledger` · `/tools/karigars/{id}/load` · `/tools/terms` | read tools (header `X-Tools-Key`, `run_id`) |
 | POST | `/tools/messages` · `/tools/followups` · `/tools/proposals/reassign` · `/tools/challans/request` · `/tools/handoffs` | propose-only tools; every call becomes an agent step |
-| POST | `/tools/settlements/compute` · `/tools/settlements/propose` | answer "available from M11" until the settlement engine exists |
+| POST | `/tools/settlements/compute` · `/tools/settlements/propose` | settlement lines by code; store the draft for both parties to approve (no tool approves or pays) |
 | GET | `/api/control-room/snapshot?shop_id` | runs with steps, order map, last 10 chain blocks, verify, KPIs, queued messages |
 | GET | `/api/control-room/stream?shop_id` | Server-Sent Events: `agent.run`, `agent.step`, `ledger.committed`, `order.status`, `order.created`, `message.queued`, `chain.tampered`, `chain.restored`, `mode.changed` |
 | GET | `/api/control-room/runs/{id}` | one run with its input, output and steps |
@@ -370,6 +371,37 @@ into the result (GSAP Flip), gold particles leave the ingot along curved paths (
 order card, whose unexplained loss counts down (CountUp); the rest drops into "unattributed" and the sum line turns
 green when it is exact. Recent lots below (AnimatedList). The order timeline shows "Recovered by the refiner"; the
 Control Room shows Slip Reader runs (OCR → Lyzr → guard → allocation.confirm).
+
+## M11 endpoints
+
+| Method | Path | What |
+|---|---|---|
+| POST | `/api/orders/{code}/settlement` | draft: code computes the lines, the Settlement Agent words them, status `pending_approval`, the karigar is asked by voice; 409 before the piece is back or without a labour rate |
+| GET | `/api/orders/{code}/settlement` | the order's live settlement (404 if none) |
+| GET | `/api/settlements?shop_id=`, `/api/settlements/{id}` | settlements with both approvals |
+| POST | `/api/settlements/{id}/approve` | the jeweller's decision in the app (`{"decision": "approve"\|"reject"}`) |
+| POST | `/api/settlements/{id}/pay` | simulated UPI (`SIMUPI-` + 10 hex); **409 unless the jeweller and the karigar both approved** |
+
+**Lines (build.md 5.8, as written).** Labour (per gram of fine gold in the piece, or per piece) + 5% GST on it =
+the money. Loss within the agreed allowance and loss beyond it are lines in grams; the excess is "for discussion",
+never deducted. Example (Test Bench, 20 g at 916, filigree ₹350/g, 4% allowance): labour ₹5,963.30, GST ₹298.16,
+total ₹6,261.46; 0.732 g within the allowance, 0.321 g for discussion.
+
+**Two approvals.** The jeweller approves in the app. The karigar hears the account on WhatsApp (the Settlement
+Agent's spoken summary + our own "say haan to approve") and a plain "haan"/"হ্যাঁ"/"ಹೌದು" approves, "na" rejects;
+the reply reads the total back. `pay` checks the approvals table itself, not only the status; either "no" rejects
+and a new draft can be made. Agents can `compute_settlement` and `propose_settlement` but have no tool to approve
+or pay; after a return the Order Agent usually proposes the settlement itself (`drafted_by: order_agent`), otherwise the jeweller drafts it from the order card. The order goes returned → reconciled (drafted) → settled (paid). The timeline shows draft, both approvals and
+the payment.
+
+**Settlement Agent (Lyzr, gpt-4o).** Gets the lines and terms as strings; writes one reason per line for the
+jeweller (English) and the karigar (their language) and a spoken summary. The guard rejects any number not given,
+a missing line, or karigar text in the wrong script; templates in en/hi/bn/kn are the fallback.
+
+**Web.** Order card: "Draft the settlement" once the piece is back, then a link to it. `/j/settlements/:id`: the
+total counts up (CountUp), each line with both reasons, a React Bits Stepper for the two approvals and payment,
+Approve with ClickSpark, Pay locked until both said yes (the page polls for the karigar's voice answer), and a
+receipt labelled "simulated UPI". The Control Room shows Settlement Agent runs.
 
 ## Rules the code enforces
 
