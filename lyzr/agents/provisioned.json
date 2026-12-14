@@ -16,5 +16,14 @@
     },
     "provisioned_at": "2026-12-13T18:06:59+00:00",
     "smoke_answer": "{\"tool_calls\": [{\"tool\": \"get_order\", \"args\": {\"order_code\": \"A-1042\"}, \"why\": \"read the order before acting\"}], \"final\": null}"
+  },
+  "wastage_explainer": {
+    "agent_id": "6b1ee9fd3a09477b3b03e1c2",
+    "model": "gpt-4o",
+    "response_format": {
+      "type": "json_object"
+    },
+    "provisioned_at": "2026-12-13T18:55:49+00:00",
+    "smoke_answer": "{\"explanation\": \"A-1050: 20.000 g of fine gold went out; 18.900 g came back as the piece and 0.500 g as scrap, so 0.600 g (3.0%) was lost in making. That is within the usual range of 1.1-3.5% for this"
   }
 }
