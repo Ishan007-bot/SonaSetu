@@ -350,6 +350,24 @@ def handle_inbound(session: Session, *, karigar_id: uuid.UUID, transcript: str, 
             reply_kind, fmt = "confirm_receipt", {"grams": grams}
             _tell_jeweller(session, karigar=karigar, order=order, shop_id=shop_id, kind="jeweller_confirmed",
                            run_id=run_id, grams=grams)
+    elif intent in ("report_delay", "report_progress") and (order is None or order.status not in ("issued", "in_progress")) \
+            and len(out_ := list(session.scalars(select(Order).where(Order.karigar_id == karigar_id, Order.shop_id == shop_id,
+                                                                   Order.status.in_(("issued", "in_progress")))))) == 1:
+        # a delay or progress note can only be about gold still out: with exactly one order out, it is that one
+        # (the M13 eval caught the model pinning "3 more days" on an order already returned)
+        order = out_[0]
+        code = base["code"] = order.code
+        inbound.order_id = order.id
+        intent_ = intent
+        if intent_ == "report_delay":
+            days = it.get("delay_days")
+            reply_kind, fmt = ("ack_delay_days", {"days": days}) if days else ("ack_delay", {})
+            _tell_jeweller(session, karigar=karigar, order=order, shop_id=shop_id, run_id=run_id,
+                           kind="jeweller_delay_days" if days else "jeweller_delay", **({"days": days} if days else {}))
+        else:
+            reply_kind = "ack_progress"
+            _tell_jeweller(session, karigar=karigar, order=order, shop_id=shop_id, kind="jeweller_progress", run_id=run_id,
+                           quote=transcript[:120])
     elif intent == "report_delay":
         days = it.get("delay_days")
         reply_kind, fmt = ("ack_delay_days", {"days": days}) if days else ("ack_delay", {})

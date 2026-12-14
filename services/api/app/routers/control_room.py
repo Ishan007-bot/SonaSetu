@@ -251,3 +251,12 @@ def set_mode(body: ModeIn):
     settings.DEMO_SAFE_MODE = mode
     events.publish("mode.changed", {"shop_id": None, "mode": mode})
     return {"mode": mode}
+
+
+@router.get("/metrics")
+def metrics() -> dict:
+    """The plan.md 9 table, built from ml/eval/results.json by ml/eval/metrics_table.py (no number typed by hand)."""
+    from ml.eval import metrics_table
+    m = metrics_table.load()
+    return {"rows": m["rows"], "agent": m["raw"].get("agent", {}), "voice_sets": len(m["raw"].get("voice", {})),
+            "source": "ml/eval/results.json"}

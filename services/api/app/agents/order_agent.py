@@ -68,6 +68,9 @@ def replay_key(event: dict, history: list[dict], turn: int) -> dict:
 
 
 # ---------------------------------------------------------------- rule-based plan (build.md 7.5, fallback column)
+REQUIRED = {"ledger.RETURN_PIECE": [("propose_settlement", {})]}
+
+
 def _due_check_hours(order: dict) -> float | None:
     days = order.get("days_to_due")
     if days is None or days <= 2:
@@ -113,7 +116,9 @@ def fallback(message: dict) -> dict:
             if kind == "ledger.RETURN_PIECE" and "request_challan" not in done:
                 items.insert(0, ("request_challan", {"kind": "RETURN_PIECE"}, "challan for the goods coming back"))
             return calls(*items)
-        return final(f"{code}: return recorded and acknowledged.")
+        if kind == "ledger.RETURN_PIECE" and "propose_settlement" not in done:
+            return calls(("propose_settlement", {}, "the piece is back: put the settlement up for both to approve"))
+        return final(f"{code}: return recorded, acknowledged, and the settlement put up for approval.")
     if kind == "followup.due":
         issue = next((t for t in (order or {}).get("timeline", []) if t["kind"] == "ISSUE"), None)
         confirmed = issue is not None and issue.get("karigar_confirmation") is not None
@@ -187,9 +192,21 @@ def run(session: Session, event_type: str, order_id: uuid.UUID, *, entry_id: int
         final = {"summary": f"{order.code}: stopped after {MAX_TURNS} turns.", "actions": [],
                  "next_check_hours": 24, "needs_human": True}
 
+    # Steps the process requires whatever the model decides (the M13 eval found the live agent sometimes ends a
+    # return without putting the settlement up). Code completes them inside the same run, logged as a guard step,
+    # and the eval counts how often it had to.
+    filled = []
+    for tool, extra in REQUIRED.get(event_type, []):
+        if not any(h["tool"] == tool and h["result"].get("ok") for h in history):
+            args = {"order_code": order.code, **extra}
+            result = tools.call(session, run_.id, tool, args, mode=modes[-1] if modes else "fallback", shop_id=order.shop_id)
+            history.append({"tool": tool, "args": args, "why": "required step the agent skipped (code guard)",
+                            "result": result, "mode": "guard"})
+            filled.append(tool)
+
     mode = "replay" if "replay" in modes else ("fallback" if "fallback" in modes else "live")
     run_ = session.get(AgentRun, run_.id)
-    run_.output = {**final, "turns": len(modes), "modes": modes, "errors": errors[:3],
+    run_.output = {**final, "turns": len(modes), "modes": modes, "errors": errors[:3], "guard_filled": filled,
                    "calls": [{"tool": h["tool"], "why": h["why"], "ok": h["result"].get("ok")} for h in history]}
     run_.mode = mode
     run_.ok = all(h["result"].get("ok") for h in history)
