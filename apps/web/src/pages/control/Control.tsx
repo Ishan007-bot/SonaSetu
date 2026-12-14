@@ -13,6 +13,7 @@ import { Icon } from "../../components/Icon";
 import { api, control, type ControlSnapshot } from "../../lib/api";
 import { useSession } from "../../lib/session";
 import { VantaBg } from "../../motion/VantaFog";
+import { Metrics } from "./Metrics";
 import { Chain } from "./Chain";
 import { OrderMap } from "./OrderMap";
 import { Trace } from "./Trace";
@@ -176,6 +177,7 @@ export default function Control() {
   const session = useSession();
   const shopId = params.get("shop") ?? session?.shopId ?? null;
   const { snap, live } = useControlRoom(shopId);
+  const [tab, setTab] = useState<"live" | "metrics">(() => (params.get("tab") === "metrics" ? "metrics" : "live"));
   const [adminKey, setAdminKey] = useState<string | null>(() => sessionStorage.getItem(ADMIN));
   const root = useRef<HTMLDivElement>(null);
   const s = snap.data;
@@ -202,6 +204,14 @@ export default function Control() {
             <p className="mt-1 truncate text-sm text-cream/60">{shopName ?? "…"}</p>
           </div>
           <LiveDot live={live} />
+          <div className="flex rounded-full bg-white/10 p-1" role="tablist">
+            {(["live", "metrics"] as const).map((t) => (
+              <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} data-testid={`tab-${t}`}
+                className={`rounded-full px-4 py-1.5 text-sm font-semibold ${tab === t ? "bg-gold text-ink" : "text-cream/70 hover:text-cream"}`}>
+                {t === "live" ? "Live" : "Metrics"}
+              </button>
+            ))}
+          </div>
           {s && (
             <span className={`chip ${lyzrOn && s.mode !== "replay" ? "bg-ok/25 text-[#9be3b6]" : s.mode === "replay" ? "bg-white/10 text-cream/80" : "bg-warn/30 text-[#ffcf86]"}`} data-testid="brain">
               {s.mode === "replay" ? `Replay · ${s.lyzr.replay_recorded.order ?? 0} recorded` : lyzrOn ? "Lyzr agents on" : "Rules only (no Lyzr)"}
@@ -213,7 +223,8 @@ export default function Control() {
 
         {snap.isError && <p className="rounded-2xl bg-bad/20 p-4 text-[#ffb3aa]">Could not load the Control Room: {(snap.error as Error).message}</p>}
         {!s && !snap.isError && <p className="p-6 text-cream/60">Loading…</p>}
-        {s && (
+        {tab === "metrics" && <Metrics />}
+        {s && tab === "live" && (
           <>
             <Kpis k={s.kpis} />
             <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,0.85fr)]">

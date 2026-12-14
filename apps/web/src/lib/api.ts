@@ -398,3 +398,17 @@ export const passport = {
   served: (token: string) => call<ServedPassport>(`/api/verify/${token}`),
   key: () => call<{ alg: string; issuer: string; public_key: string }>("/.well-known/sonasetu-passport-key"),
 };
+
+// ---------------------------------------------------------------- M13 metrics (from ml/eval/results.json)
+export interface MetricRow {
+  key: string; metric: string; target: string; value: string | null; status: "pass" | "fail" | "not_measured";
+  source: string; detail: string; at: string | null;
+}
+export interface AgentEval {
+  mode: string; n: number; closure_without_rescue: number; by_scenario: Record<string, { n: number; closed: number }>;
+  failed_checks: Record<string, number>; median_tool_calls_per_order: number; agent_runs_per_order: number;
+  p95_agent_latency_ms: number | null; at: string;
+}
+export const metrics = {
+  get: () => call<{ rows: MetricRow[]; agent: Record<string, AgentEval>; source: string }>("/api/control-room/metrics"),
+};
