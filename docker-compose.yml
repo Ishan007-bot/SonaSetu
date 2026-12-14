@@ -15,14 +15,17 @@ services:
     depends_on:
       db: { condition: service_healthy }
     ports: ["8000:8000"]
-  # web (M4) and caddy (M14) are not built yet; start them with `--profile full` once they exist.
+  # the full stack (M14): `docker compose --profile full up -d --build`. Caddy is the only public door;
+  # HTTP_PORT/HTTPS_PORT move it off 80/443 when another program already uses them (the demo laptop).
   web:
     profiles: [full]
     build: ./apps/web
-    ports: ["5173:80"]
+    depends_on: [api]
   caddy:
     profiles: [full]
     image: caddy:2
-    ports: ["80:80", "443:443"]
+    environment: { SITE_ADDRESS: "${SITE_ADDRESS:-:80}" }
+    ports: ["${HTTP_PORT:-80}:80", "${HTTPS_PORT:-443}:443"]
     volumes: [./Caddyfile:/etc/caddy/Caddyfile, caddy:/data]
+    depends_on: [api, web]
 volumes: { pgdata: {}, blobs: {}, caddy: {} }

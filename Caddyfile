@@ -1,6 +1,11 @@
-demo.sonasetu.in {
+# build.md 3 and 14. SITE_ADDRESS is the public domain on the VM (Caddy gets HTTPS for it automatically),
+# or ":80" for plain HTTP on the demo laptop. /api and the passport key go to the API, the rest to the PWA.
+{$SITE_ADDRESS::80} {
+	encode gzip
 	handle /api/* {
-		reverse_proxy api:8000
+		reverse_proxy api:8000 {
+			flush_interval -1
+		}
 	}
 	handle /.well-known/sonasetu-passport-key {
 		reverse_proxy api:8000
