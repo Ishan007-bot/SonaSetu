@@ -142,6 +142,17 @@ def understand(session: Session, *, transcript: str, shop_id: uuid.UUID, lang: s
             data = {**data, "intent": "dispute_weight", "weight_g": None, "order_code": code,
                     "confidence": max(data.get("confidence", 0.5), 0.8)}
             notes.append(f"a plain no to our question ({replying_to['asks']}); read as dispute_weight")
+    if replying_to and replying_to.get("asks") == "approve_settlement":
+        # our question was "say haan to approve": a plain yes / no answers it, whatever the model made of one word
+        code = data.get("order_code") or replying_to.get("order_code")
+        if fallbacks.is_bare_yes(transcript) and data["intent"] != "approve_settlement":
+            data = {**data, "intent": "approve_settlement", "weight_g": None, "order_code": code,
+                    "confidence": max(data.get("confidence", 0.5), 0.8)}
+            notes.append("a plain yes to the settlement question; read as approve_settlement")
+        elif fallbacks.is_bare_no(transcript) and data["intent"] != "reject_settlement":
+            data = {**data, "intent": "reject_settlement", "weight_g": None, "order_code": code,
+                    "confidence": max(data.get("confidence", 0.5), 0.8)}
+            notes.append("a plain no to the settlement question; read as reject_settlement")
     if notes:
         steps.append(("guard", {}, {"corrected": notes}))
 

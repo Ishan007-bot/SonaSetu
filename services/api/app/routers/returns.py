@@ -185,6 +185,20 @@ def order_timeline(code: str, session: Session = Depends(get_session)) -> dict:
         elif r.agent == "order":
             items.append({"at": r.started_at, "kind": "agent_order", "title": "Order Agent",
                           "detail": (r.output or {}).get("summary"), "mode": r.mode})
+    from app.models import Approval, Settlement
+    for st_ in session.scalars(select(Settlement).where(Settlement.order_id == order.id)):
+        rs = f"₹{st_.total_paise / 100:,.2f}"
+        items.append({"at": st_.created_at, "kind": "settlement", "title": "Settlement drafted",
+                      "detail": f"{rs} (labour + GST), waiting for both approvals", "settlement_id": str(st_.id)})
+        for a in session.scalars(select(Approval).where(Approval.subject_type == "settlement",
+                                                        Approval.subject_id == st_.id)):
+            items.append({"at": a.at, "kind": f"approval_{a.decision}",
+                          "title": f"{a.party.capitalize()} {'approved' if a.decision == 'approve' else 'did not approve'}",
+                          "detail": (a.evidence or {}).get("transcript") or f"in the {a.channel}",
+                          "settlement_id": str(st_.id)})
+        if st_.paid_at:
+            items.append({"at": st_.paid_at, "kind": "settlement_paid", "title": "Paid (simulated UPI)",
+                          "detail": f"{rs} · {st_.upi_ref}", "settlement_id": str(st_.id)})
     items = [i for i in items if i["at"] is not None]
     items.sort(key=lambda i: i["at"])
     for i in items:

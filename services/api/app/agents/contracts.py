@@ -69,3 +69,15 @@ class SlipFields(BaseModel):
     customer_name: str | None = None
     period_start: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
     period_end: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+
+class SettlementReason(BaseModel):
+    code: str
+    jeweller: str
+    karigar: str
+
+
+class SettlementReasons(BaseModel):
+    """Settlement Agent (build.md 7.4): one plain reason per line for each party, and a spoken summary."""
+    reasons: list[SettlementReason]
+    summary_karigar_voice: str

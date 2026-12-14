@@ -336,8 +336,31 @@ def handoff_to_cafe(session: Session, run_id, args: dict) -> dict:
     return {"handoff_id": str(h.id), "status": "open"}
 
 
-def _not_yet(session: Session, run_id, args: dict) -> dict:
-    raise ToolError("the settlement engine is built in M11; until then settlements cannot be computed")
+def compute_settlement(session: Session, run_id, args: dict) -> dict:
+    """Code computes the lines (build.md 5.8); nothing is stored."""
+    from app.domain import settlement as st
+    o = _order(session, args.get("order_code"))
+    try:
+        c = st.compute(session, o)
+    except st.Blocked as e:
+        raise ToolError(str(e)) from e
+    return {"order_code": o.code, "lines": c["lines"], "total_paise": c["total_paise"], "terms": c["terms"]}
+
+
+def propose_settlement(session: Session, run_id, args: dict) -> dict:
+    """Store the draft with the Settlement Agent's reasons, status pending_approval, and ask the karigar. Approving
+    and paying are for people only: there is no tool for either."""
+    from app.domain import settlement as st
+    o = _order(session, args.get("order_code"))
+    # propose commits (the draft, the Settlement Agent's run, the karigar's question), so it runs in its own session
+    # rather than inside this tool call's savepoint
+    with Session(bind=session.get_bind(), expire_on_commit=False) as own:
+        try:
+            s = st.propose(own, own.get(Order, o.id), drafted_by="order_agent", run_id=_uuid(run_id))
+        except st.Blocked as e:
+            raise ToolError(str(e)) from e
+        return {"settlement_id": str(s.id), "status": s.status, "total_paise": s.total_paise,
+                "needs": "the jeweller approves in the app and the karigar says haan"}
 
 
 @dataclass(frozen=True)
@@ -364,8 +387,10 @@ TOOLS: dict[str, Tool] = {
                                  {"order_code": "str", "to_karigar_id": "uuid", "reason": "str"}, True),
     "request_challan": Tool(request_challan, "the Rule 55 challan for the latest movement (code fills it)",
                             {"order_code": "str", "kind": "ISSUE|RETURN_PIECE"}, True),
-    "compute_settlement": Tool(_not_yet, "settlement lines (M11)", {"order_code": "str"}),
-    "propose_settlement": Tool(_not_yet, "store a settlement for approval (M11)", {"order_code": "str"}, True),
+    "compute_settlement": Tool(compute_settlement, "settlement lines computed by code (labour, GST, wastage)",
+                               {"order_code": "str"}),
+    "propose_settlement": Tool(propose_settlement, "store the settlement for both parties to approve",
+                               {"order_code": "str"}, True),
     "handoff_to_cafe": Tool(handoff_to_cafe, "open a ticket for the JanAI Cafe operator",
                             {"order_code": "str", "reason": "str"}, True),
 }

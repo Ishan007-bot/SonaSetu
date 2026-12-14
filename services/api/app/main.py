@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.agents import runner
-from app.routers import (challans, control_room, karigar_sim, ledger, orders, refiner, returns, shops, terms, tools,
+from app.routers import (challans, control_room, karigar_sim, ledger, orders, refiner, returns, settlements, shops, terms, tools,
                          voice,
                          weighins)
 
@@ -20,8 +20,9 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="SonaSetu API", version="0.10.0", lifespan=lifespan)
+app = FastAPI(title="SonaSetu API", version="0.11.0", lifespan=lifespan)
 app.include_router(ledger.router)
+app.include_router(settlements.router)
 app.include_router(control_room.router)
 app.include_router(orders.router)
 app.include_router(terms.router)

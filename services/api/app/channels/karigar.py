@@ -88,6 +88,36 @@ REPLIES: dict[str, dict[str, str]] = {
         "kn": "ಲೆಕ್ಕ ಇನ್ನೂ ಸಿದ್ಧವಾಗಿಲ್ಲ. ಆದ ತಕ್ಷಣ ಕೇಳಿಸಿ ಕೇಳ್ತೇವೆ.",
         "en": "The account is not ready yet. We will read it to you and ask as soon as it is.",
     },
+    "settlement_question": {
+        "hi": "{excess}मंज़ूर हो तो 'हाँ' बोलिए, कुछ गलत हो तो 'नहीं'।",
+        "bn": "{excess}রাজি থাকলে 'হ্যাঁ' বলুন, কিছু ভুল হলে 'না'।",
+        "kn": "{excess}ಒಪ್ಪಿಗೆ ಇದ್ದರೆ 'ಹೌದು' ಅನ್ನಿ, ಏನಾದರೂ ತಪ್ಪಿದ್ದರೆ 'ಇಲ್ಲ'.",
+        "en": "{excess}Say haan to approve, or na if something is wrong.",
+    },
+    "settlement_excess": {
+        "hi": "{excess} ग्राम की घटत काटी नहीं गई है, सेठ जी आपसे बात करेंगे। ",
+        "bn": "{excess} গ্রাম ঘাটতি কাটা হয়নি, শেঠজি আপনার সঙ্গে কথা বলবেন। ",
+        "kn": "{excess} ಗ್ರಾಂ ಕೊರತೆಯನ್ನು ಕಡಿತ ಮಾಡಿಲ್ಲ, ಸೇಠ್ ಅವರು ನಿಮ್ಮ ಜೊತೆ ಮಾತಾಡ್ತಾರೆ. ",
+        "en": "{excess} g of loss is not deducted; the jeweller will talk it through with you. ",
+    },
+    "settlement_approved": {
+        "hi": "दर्ज हुआ: {code} के ₹{total} आपने मंज़ूर किए। सेठ जी के मंज़ूर करने पर भुगतान होगा।",
+        "bn": "লেখা হলো: {code}-এর ₹{total} আপনি মেনে নিলেন। শেঠজি মানলেই টাকা দেওয়া হবে।",
+        "kn": "ದಾಖಲಾಯಿತು: {code}ದ ₹{total} ನೀವು ಒಪ್ಪಿದ್ದೀರಿ. ಸೇಠ್ ಅವರು ಒಪ್ಪಿದ ಮೇಲೆ ಪಾವತಿ ಆಗುತ್ತದೆ.",
+        "en": "Recorded: you approved ₹{total} for {code}. Payment follows once the jeweller approves too.",
+    },
+    "settlement_rejected": {
+        "hi": "ठीक है, {code} का हिसाब आपने मंज़ूर नहीं किया। सेठ जी को बता दिया, वे आपसे बात करेंगे।",
+        "bn": "ঠিক আছে, {code}-এর হিসাব আপনি মানেননি। শেঠজিকে জানালাম, উনি কথা বলবেন।",
+        "kn": "ಸರಿ, {code} ಲೆಕ್ಕ ನೀವು ಒಪ್ಪಿಲ್ಲ. ಸೇಠ್ ಅವರಿಗೆ ತಿಳಿಸಿದ್ದೇವೆ, ಅವರು ಮಾತಾಡ್ತಾರೆ.",
+        "en": "Noted: you did not approve the account for {code}. The jeweller has been told and will talk to you.",
+    },
+    "settlement_paid": {
+        "hi": "{code} के ₹{total} का भुगतान हो गया। रेफ़रेंस {ref} (सिम्युलेटेड UPI)।",
+        "bn": "{code}-এর ₹{total} দেওয়া হয়েছে। রেফারেন্স {ref} (সিমুলেটেড UPI)।",
+        "kn": "{code}ದ ₹{total} ಪಾವತಿಯಾಗಿದೆ. ರೆಫರೆನ್ಸ್ {ref} (ಸಿಮ್ಯುಲೇಟೆಡ್ UPI).",
+        "en": "₹{total} for {code} has been paid. Reference {ref} (simulated UPI).",
+    },
     "ack_offplatform": {
         "hi": "बताने के लिए धन्यवाद। इससे यहाँ का कुछ नहीं बदलता।",
         "bn": "জানানোর জন্য ধন্যবাদ। এতে এখানকার কিছু বদলায় না।",
@@ -103,6 +133,8 @@ JEWELLER = {
     "jeweller_progress": "{code}: progress update from {name}: “{quote}”",
     "jeweller_payment": "{code}: {name} asked about payment.",
     "jeweller_offplatform": "{name} mentioned work for another shop (recorded, nothing changed).",
+    "jeweller_settlement_approved": "{code}: {name} approved the settlement of ₹{total} by voice.",
+    "jeweller_settlement_rejected": "{code}: {name} did not approve the settlement (“{quote}”). Talk to them or ask a Café operator.",
 }
 
 
@@ -184,6 +216,35 @@ def _confirm(session: Session, *, entry: LedgerEntry, karigar: dict, inbound: Me
     return c
 
 
+def ask_settlement(session: Session, *, settlement, order: Order, lang: str, run_id=None) -> Message:
+    """The spoken summary (Settlement Agent, guarded) and our own yes/no question; the answer approves or rejects."""
+    karigar = karigar_view(session, order.karigar_id)
+    excess = next((l["mg"] for l in settlement.lines if l["code"] == "EXCESS_LOSS_FOR_DISCUSSION_MG"), 0)
+    ex = _text("settlement_excess", lang, excess=f"{excess / 1000:.3f}") if excess else ""
+    text = f"{settlement.karigar_summary} {_text('settlement_question', lang, excess=ex)}"
+    return _send(session, karigar=karigar, order=order, shop_id=order.shop_id, kind="settlement_ask", lang=lang,
+                 text=text, run_id=run_id, meta={"await": "approve_settlement", "settlement_id": str(settlement.id),
+                                                 "order_code": order.code, "total": f"{settlement.total_paise / 100:.2f}"})
+
+
+def tell_paid(session: Session, *, settlement, order: Order) -> Message:
+    karigar = karigar_view(session, order.karigar_id)
+    lang = karigar["language"] if karigar["language"] in LANGS else "en"
+    return _send(session, karigar=karigar, order=order, shop_id=order.shop_id, kind="settlement_paid", lang=lang,
+                 text=_text("settlement_paid", lang, code=order.code, total=f"{settlement.total_paise / 100:.2f}",
+                            ref=settlement.upi_ref))
+
+
+def _settlement_for(session: Session, waiting: Message | None, order: Order | None):
+    from app.models import Settlement
+    if waiting is not None and waiting.meta.get("settlement_id"):
+        return session.get(Settlement, uuid.UUID(waiting.meta["settlement_id"]))
+    if order is not None:
+        return session.scalar(select(Settlement).where(Settlement.order_id == order.id,
+                                                       Settlement.status == "pending_approval"))
+    return None
+
+
 def handle_inbound(session: Session, *, karigar_id: uuid.UUID, transcript: str, lang: str | None,
                    audio_path: str | None = None, heard_by: str = "typed", channel: str = "sim",
                    stt: dict | None = None) -> dict:
@@ -217,6 +278,9 @@ def handle_inbound(session: Session, *, karigar_id: uuid.UUID, transcript: str, 
                  if waiting.meta["await"] == "confirm_entry" else "confirm_disputed_weight",
                  "ledger_weight_g": float(waiting.meta["grams"]) if waiting.meta.get("grams") else None,
                  "said_weight_g": waiting.meta.get("said")}
+        if waiting.meta["await"] == "approve_settlement":
+            asked = {"text": waiting.text, "order_code": waiting.meta.get("order_code"), "asks": "approve_settlement",
+                     "total_rupees": waiting.meta.get("total")}
     understood = vi.understand(session, transcript=transcript, shop_id=shop_id, lang=lang, speaker="karigar",
                                karigar_id=karigar_id, orders=orders, trigger="voice.received", stt=stt,
                                replying_to=asked)
@@ -261,7 +325,7 @@ def handle_inbound(session: Session, *, karigar_id: uuid.UUID, transcript: str, 
             reply_kind = "ask_weight"
             reply_meta = {"await": "confirm_entry", "entry_id": waiting.meta["entry_id"], "asked": "weight",
                           "order_code": code, "grams": waiting.meta["grams"], "kind": waiting.meta.get("kind")}
-    elif intent in ("confirm_weight", "dispute_weight") and order is not None:
+    elif intent in ("confirm_weight", "dispute_weight") and order is not None and mode != "approve_settlement":
         entry = entry_of(order)
         grams = f"{entry.gross_mg / 1000:.3f}" if entry else None
         status = tools.confirmation_status(session, entry.id) if entry else None
@@ -298,8 +362,30 @@ def handle_inbound(session: Session, *, karigar_id: uuid.UUID, transcript: str, 
     elif intent == "ask_payment":
         reply_kind = "ack_payment"
         _tell_jeweller(session, karigar=karigar, order=order, shop_id=shop_id, kind="jeweller_payment", run_id=run_id)
-    elif intent in ("approve_settlement", "reject_settlement"):
-        reply_kind = "ack_settlement"
+    elif intent in ("approve_settlement", "reject_settlement") or (
+            mode == "approve_settlement" and intent in ("confirm_weight", "dispute_weight") and said is None):
+        from app.domain import settlement as st
+        s_ = _settlement_for(session, waiting if mode == "approve_settlement" else None, order)
+        approve = intent in ("approve_settlement", "confirm_weight")
+        if s_ is None or s_.status != "pending_approval":
+            reply_kind = "ack_settlement"
+        else:
+            order = order or session.get(Order, s_.order_id)
+            code = order.code
+            base["code"] = code
+            inbound.order_id = order.id
+            try:
+                st.decide(session, s_, party="karigar", decision="approve" if approve else "reject", channel=inbound.channel,
+                          evidence={"message_id": str(inbound.id), "transcript": transcript, "audio_path": audio_path,
+                                    "run_id": str(run_id), "heard_by": heard_by})
+            except st.Blocked:
+                pass
+            total = f"{s_.total_paise / 100:.2f}"
+            reply_kind, fmt = ("settlement_approved" if approve else "settlement_rejected"), {"total": total}
+            reply_meta = None
+            _tell_jeweller(session, karigar=karigar, order=order, shop_id=shop_id, run_id=run_id,
+                           kind="jeweller_settlement_approved" if approve else "jeweller_settlement_rejected",
+                           total=total, quote=transcript[:120])
     elif intent == "declare_offplatform_work":
         reply_kind = "ack_offplatform"
         _tell_jeweller(session, karigar=karigar, order=order, shop_id=shop_id, kind="jeweller_offplatform", run_id=run_id)
@@ -312,7 +398,8 @@ def handle_inbound(session: Session, *, karigar_id: uuid.UUID, transcript: str, 
         reply = _send(session, karigar=karigar, order=order, shop_id=shop_id, kind=reply_kind, lang=reply_lang,
                       text=_text(reply_kind, reply_lang, **{**base, **fmt}), meta=reply_meta, run_id=run_id)
     if waiting is not None and (reply_meta is not None or reply_kind in ("confirm_receipt", "dispute_logged",
-                                                                         "already_confirmed")):
+                                                                         "already_confirmed", "settlement_approved",
+                                                                         "settlement_rejected")):
         waiting = session.get(Message, waiting.id)
         waiting.meta = {**waiting.meta, "answered": str(inbound.id)}
     inbound.status = "answered"

@@ -228,6 +228,11 @@ class Settlement(Base):
     upi_ref: Mapped[str | None]
     drafted_by: Mapped[str | None]
     created_at: Mapped[datetime | None] = mapped_column(server_default="now()")
+    shop_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("shops.id"))
+    reasons: Mapped[list | None] = mapped_column(JSONB)
+    karigar_summary: Mapped[str | None]
+    run_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    paid_at: Mapped[datetime | None]
 
 
 class Approval(Base):
