@@ -213,5 +213,68 @@
       ],
       "at": "2026-12-13T09:33:38+00:00"
     }
+  },
+  "wastage": {
+    "set": "synthetic",
+    "n_train": 1334,
+    "n_test": 500,
+    "planted": 38,
+    "tp": 32,
+    "fp": 0,
+    "fn": 6,
+    "tn": 462,
+    "recall": 0.842,
+    "precision": 1.0,
+    "accept": false,
+    "sweep": [
+      {
+        "above_percentile": 80,
+        "recall": 0.974,
+        "precision": 0.725,
+        "flagged": 51
+      },
+      {
+        "above_percentile": 85,
+        "recall": 0.974,
+        "precision": 0.841,
+        "flagged": 44
+      },
+      {
+        "above_percentile": 90,
+        "recall": 0.921,
+        "precision": 0.946,
+        "flagged": 37
+      },
+      {
+        "above_percentile": 92.5,
+        "recall": 0.868,
+        "precision": 1.0,
+        "flagged": 33
+      },
+      {
+        "above_percentile": 95,
+        "recall": 0.842,
+        "precision": 1.0,
+        "flagged": 32
+      },
+      {
+        "above_percentile": 97.5,
+        "recall": 0.711,
+        "precision": 1.0,
+        "flagged": 27
+      },
+      {
+        "above_percentile": 99,
+        "recall": 0.553,
+        "precision": 1.0,
+        "flagged": 21
+      }
+    ],
+    "explained": 0,
+    "explanations_neutral": 0,
+    "explanations_live": 0,
+    "rhat_max": 1.002,
+    "samples": [],
+    "at": "2026-12-13T18:58:09+00:00"
   }
 }
