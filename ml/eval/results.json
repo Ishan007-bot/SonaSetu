@@ -313,5 +313,275 @@
       }
     ],
     "at": "2026-12-14T10:09:42+00:00"
+  },
+  "slip": {
+    "set": "synthetic (rendered and photographed from templates)",
+    "path": "data/synth/slips",
+    "n": 60,
+    "rules": {
+      "field_accuracy": 0.9881,
+      "per_field": {
+        "refiner_name": 1.0,
+        "lot_no": 0.95,
+        "date": 0.983,
+        "gross_weight_g": 1.0,
+        "fineness_ppt": 1.0,
+        "fine_weight_g": 1.0,
+        "customer_name": 0.983
+      },
+      "all_fields_right": 0.917,
+      "with_period": 0.9907,
+      "period_fields": {
+        "period_start": 1.0,
+        "period_end": 1.0
+      },
+      "misses": [
+        {
+          "file": "slip_015.jpg",
+          "layout": "counter",
+          "ok": {
+            "refiner_name": true,
+            "lot_no": true,
+            "date": false,
+            "gross_weight_g": true,
+            "fineness_ppt": true,
+            "fine_weight_g": true,
+            "customer_name": true,
+            "period_start": true,
+            "period_end": true
+          },
+          "wrong": {
+            "date": [
+              null,
+              "2026-07-22"
+            ]
+          }
+        },
+        {
+          "file": "slip_027.jpg",
+          "layout": "counter",
+          "ok": {
+            "refiner_name": true,
+            "lot_no": false,
+            "date": true,
+            "gross_weight_g": true,
+            "fineness_ppt": true,
+            "fine_weight_g": true,
+            "customer_name": true,
+            "period_start": true,
+            "period_end": true
+          },
+          "wrong": {
+            "lot_no": [
+              null,
+              "LOT/2611/2813"
+            ]
+          }
+        },
+        {
+          "file": "slip_032.jpg",
+          "layout": "receipt",
+          "ok": {
+            "refiner_name": true,
+            "lot_no": false,
+            "date": true,
+            "gross_weight_g": true,
+            "fineness_ppt": true,
+            "fine_weight_g": true,
+            "customer_name": true,
+            "period_start": true,
+            "period_end": true
+          },
+          "wrong": {
+            "lot_no": [
+              null,
+              "SW/2607/9984"
+            ]
+          }
+        },
+        {
+          "file": "slip_033.jpg",
+          "layout": "counter",
+          "ok": {
+            "refiner_name": true,
+            "lot_no": false,
+            "date": true,
+            "gross_weight_g": true,
+            "fineness_ppt": true,
+            "fine_weight_g": true,
+            "customer_name": true,
+            "period_start": true,
+            "period_end": true
+          },
+          "wrong": {
+            "lot_no": [
+              null,
+              "LOT/2610/0174"
+            ]
+          }
+        },
+        {
+          "file": "slip_036.jpg",
+          "layout": "counter",
+          "ok": {
+            "refiner_name": true,
+            "lot_no": true,
+            "date": true,
+            "gross_weight_g": true,
+            "fineness_ppt": true,
+            "fine_weight_g": true,
+            "customer_name": false,
+            "period_start": true,
+            "period_end": true
+          },
+          "wrong": {
+            "customer_name": [
+              null,
+              "Nagaraj Acharya"
+            ]
+          }
+        }
+      ]
+    },
+    "agent": {
+      "field_accuracy": 0.9929,
+      "per_field": {
+        "refiner_name": 1.0,
+        "lot_no": 0.95,
+        "date": 1.0,
+        "gross_weight_g": 1.0,
+        "fineness_ppt": 1.0,
+        "fine_weight_g": 1.0,
+        "customer_name": 1.0
+      },
+      "all_fields_right": 0.95,
+      "with_period": 0.9944,
+      "period_fields": {
+        "period_start": 1.0,
+        "period_end": 1.0
+      },
+      "misses": [
+        {
+          "file": "slip_027.jpg",
+          "layout": "counter",
+          "ok": {
+            "refiner_name": true,
+            "lot_no": false,
+            "date": true,
+            "gross_weight_g": true,
+            "fineness_ppt": true,
+            "fine_weight_g": true,
+            "customer_name": true,
+            "period_start": true,
+            "period_end": true
+          },
+          "wrong": {
+            "lot_no": [
+              "L0T/2611/2813",
+              "LOT/2611/2813"
+            ]
+          }
+        },
+        {
+          "file": "slip_032.jpg",
+          "layout": "receipt",
+          "ok": {
+            "refiner_name": true,
+            "lot_no": false,
+            "date": true,
+            "gross_weight_g": true,
+            "fineness_ppt": true,
+            "fine_weight_g": true,
+            "customer_name": true,
+            "period_start": true,
+            "period_end": true
+          },
+          "wrong": {
+            "lot_no": [
+              "S/2607/9984",
+              "SW/2607/9984"
+            ]
+          }
+        },
+        {
+          "file": "slip_033.jpg",
+          "layout": "counter",
+          "ok": {
+            "refiner_name": true,
+            "lot_no": false,
+            "date": true,
+            "gross_weight_g": true,
+            "fineness_ppt": true,
+            "fine_weight_g": true,
+            "customer_name": true,
+            "period_start": true,
+            "period_end": true
+          },
+          "wrong": {
+            "lot_no": [
+              "L0T/2610/0174",
+              "LOT/2610/0174"
+            ]
+          }
+        }
+      ],
+      "modes": {
+        "live": 60
+      },
+      "latency_ms_p95": 3733
+    },
+    "accept": true,
+    "ocr_ms_p95": null,
+    "at": "2026-12-14T11:10:33+00:00"
+  },
+  "slip_heldout": {
+    "set": "synthetic (rendered and photographed from templates)",
+    "path": "data/synth/slips_heldout",
+    "n": 30,
+    "rules": {
+      "field_accuracy": 1.0,
+      "per_field": {
+        "refiner_name": 1.0,
+        "lot_no": 1.0,
+        "date": 1.0,
+        "gross_weight_g": 1.0,
+        "fineness_ppt": 1.0,
+        "fine_weight_g": 1.0,
+        "customer_name": 1.0
+      },
+      "all_fields_right": 1.0,
+      "with_period": 1.0,
+      "period_fields": {
+        "period_start": 1.0,
+        "period_end": 1.0
+      },
+      "misses": []
+    },
+    "agent": {
+      "field_accuracy": 1.0,
+      "per_field": {
+        "refiner_name": 1.0,
+        "lot_no": 1.0,
+        "date": 1.0,
+        "gross_weight_g": 1.0,
+        "fineness_ppt": 1.0,
+        "fine_weight_g": 1.0,
+        "customer_name": 1.0
+      },
+      "all_fields_right": 1.0,
+      "with_period": 1.0,
+      "period_fields": {
+        "period_start": 1.0,
+        "period_end": 1.0
+      },
+      "misses": [],
+      "modes": {
+        "live": 30
+      },
+      "latency_ms_p95": 3702
+    },
+    "accept": true,
+    "ocr_ms_p95": null,
+    "at": "2026-12-14T11:07:22+00:00"
   }
 }

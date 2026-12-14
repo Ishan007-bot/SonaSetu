@@ -54,3 +54,18 @@ class WastageExplanation(BaseModel):
     explanation: str = Field(min_length=10, max_length=700)
     next_step: str = Field(min_length=5, max_length=300)
     tone_check: Literal["neutral"]
+
+
+# ---------------------------------------------------------------- Slip Reader (build.md 7.4; M10)
+class SlipFields(BaseModel):
+    """What a refiner's slip says. Digits copied as printed; nothing computed. period_* are additions to the
+    build.md schema: most lot slips print the work period, and the allocation needs it."""
+    refiner_name: str | None = None
+    lot_no: str | None = None
+    date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    gross_weight_g: float | None = Field(default=None, ge=0, le=100_000)
+    fineness_ppt: float | None = Field(default=None, ge=0, le=1000)
+    fine_weight_g: float | None = Field(default=None, ge=0, le=100_000)
+    customer_name: str | None = None
+    period_start: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    period_end: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")

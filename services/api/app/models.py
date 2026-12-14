@@ -164,6 +164,11 @@ class RefinerLot(Base):
     declared_off_platform_fine_mg: Mapped[int | None] = mapped_column(default=0)
     fields: Mapped[dict | None] = mapped_column(JSONB)
     confirmed: Mapped[bool | None]
+    slip_date: Mapped[date | None]
+    fineness_ppt: Mapped[float | None]
+    created_at: Mapped[datetime | None] = mapped_column(server_default="now()")
+    client_uuid: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), unique=True)
+    synthetic: Mapped[bool] = mapped_column(default=False, server_default="false")
 
 
 class Allocation(Base):
@@ -173,6 +178,11 @@ class Allocation(Base):
     order_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     fine_mg: Mapped[int | None]
     unattributed: Mapped[bool | None] = mapped_column(default=False)
+    shop_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("shops.id"))
+    ledger_entry_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("ledger_entries.id"))
+    weight: Mapped[int | None] = mapped_column(BigInteger)
+    cap_mg: Mapped[int | None]
+    unexplained_before_mg: Mapped[int | None]
 
 
 class WastageParams(Base):
