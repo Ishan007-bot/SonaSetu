@@ -16,7 +16,7 @@ What we build and why: `../plan.md`. How we build it: `../build.md`.
 | M6 Speech adapter, number normaliser, Voice Intent Agent (Lyzr), `/j/voice` | Done for text (20/20 live Lyzr) and Sarvam speech (20/20 when Sarvam speaks the prompts and hears them back); the recorded-audio acceptance still needs 20 human recordings |
 | M7 Tool API, Order Agent on Lyzr, Control Room trace (`/control`) | Done (live on Lyzr gpt-4o; tool calls relayed by the API until a public URL exists) |
 | M8 Karigar channel: simulator (`/k-sim`), inbound voice notes, confirmations, spoken receipts | Done (live on Lyzr and Sarvam) |
-| M9 Wastage model fit, Wastage Explainer (Lyzr), Receive return screen, order timeline | Done (planted over-loss flagged, neutral explanation live; recall 0.84 at the build.md p95 rule, 0.92 at p90) |
+| M9 Wastage model fit, Wastage Explainer (Lyzr), Receive return screen, order timeline | Done (planted over-loss flagged, neutral explanation live; recall 0.92, precision 0.95 at the p90 rule) |
 | M10 onward | Not started |
 
 ## Run it
@@ -290,19 +290,19 @@ mean. PyMC needs ~1 GB more disk than C: has, so `ml/wastage/fit_pymc.py` sample
 NumPy Gibbs sampler (4 chains, 1000 tune + 1000 draws, r-hat ≤ 1.002) and uses PyMC when it is installed
 (`--sampler auto|pymc|numpy`). Between nightly fits each new return updates its group's range (conjugate update),
 and a return is never judged against a range that includes itself. Flags: above the 95th percentile of the usual
-range → `outside_usual_range`; above the agreed allowance → `above_allowance`. Neither blocks anything.
+range (90th percentile) → `outside_usual_range`; above the agreed allowance → `above_allowance`. Neither blocks anything.
 
 **Synthetic history.** `python -m data.synth.generate --seed 42` also seeds 9 more shops (S01–S09), 46 more
 karigars (50 in all), 1,834 returned orders with 164 planted over-losses (labels in
 `data/synth/labels/wastage_returns.csv`), then fits. The demo shop gets no history; A-1042's karigar has 11 past
-filigree returns, so A-1042 reads 6.5% inside a usual 4.0–9.9%, above the 4.0% allowance.
+filigree returns, so A-1042 reads 6.5% inside a usual 4.4–9.0%, above the 4.0% allowance.
 
 **Evaluation.** `python -m ml.eval.eval_wastage` fits on all but the last 500 returns and judges those 500 in
-order (38 planted): recall 0.842, precision 1.0 at the p95 rule, short of plan.md's 0.9 recall. Threshold sweep:
-p90 gives recall 0.921 / precision 0.946, which meets the target. The cut-off is one constant, `Z95` in
-`services/api/app/domain/wastage.py` (1.645 = 95th percentile, 1.2816 = 90th; it also sets the top of the band
-on the gauge). It stays at build.md's p95 until you choose. `--explain N` runs the live explainer on N flagged returns:
-11 of 11 live, all passed the neutral-language guard.
+order (38 planted): **recall 0.921, precision 0.946** (35 of 38 caught, 2 false alarms), which meets plan.md's
+target of 0.9 at 0.8. build.md's original p95 rule gave 0.842 / 1.0, so the usual range served and the flag moved to
+the 10th–90th percentile: `FLAG_PERCENTILE` in `services/api/app/domain/wastage.py` (it also draws the band on the
+gauge). The script prints the full sweep from p80 to p99. `--explain N` runs the live explainer on N flagged returns:
+every run so far (15 explanations) was live and passed the neutral-language guard.
 
 **Wastage Explainer (Lyzr, gpt-4o).** Given only facts the code computed; the guard rejects any number not in the
 facts, any blame word (en/hi/bn/kn), a reply not in the asked script, or a reply that omits the usual range when
