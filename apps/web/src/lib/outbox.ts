@@ -4,7 +4,7 @@
 // sync cut off half-way resumes where it stopped:
 //   1. photo  -> POST /api/weighins/read      (skipped if it was read while online)
 //   2. reading -> POST /api/weighins/photos/{id}/confirm
-//   3. entry  -> POST /api/orders/{code}/issue (idempotent on the client UUID)
+//   3. entry  -> POST /api/orders/{code}/issue, or /return for a return (idempotent on the client UUID)
 // The server hash-chains on arrival; the item shows "pending" until its hash comes back.
 import { api, HttpError } from "./api";
 import { db, deviceId, type OutboxItem } from "./db";
@@ -35,6 +35,22 @@ async function syncOne(item: OutboxItem): Promise<OutboxItem> {
     await api.confirmReading(it.photo_id, it.reading);
     it = { ...it, reading_confirmed: true, photo: null };       // the server has the photo now
     await db.outbox.put(it);
+  }
+  if (it.kind === "return") {
+    const res = await api.receiveReturn(it.order_code, {
+      client_uuid: it.id, client_created_at: it.client_created_at, qr_token_seen: it.qr_token_seen,
+      piece: { gross_mg: it.gross_mg, purity_ppt: it.purity_ppt, photo_id: it.photo_id ?? null },
+      scrap: it.scrap ? { gross_mg: it.scrap.gross_mg, purity_ppt: it.scrap.purity_ppt } : null,
+    });
+    const piece = res.entries.find((e) => e.kind === "RETURN_PIECE") ?? res.entries[res.entries.length - 1];
+    return {
+      ...it, status: "synced", photo: null, last_error: undefined,
+      result: {
+        seq: piece.seq, hash: piece.hash, prev_hash: piece.prev_hash, fine_mg: piece.fine_mg, flags: res.flags,
+        synced_at: new Date().toISOString(), assessment: res.assessment,
+        challan: res.challan ? { id: res.challan.id, number: res.challan.number, date: res.challan.date } : null,
+      },
+    };
   }
   const res = await api.issue(it.order_code, {
     client_uuid: it.id, client_created_at: it.client_created_at, gross_mg: it.gross_mg,

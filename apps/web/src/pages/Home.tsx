@@ -149,6 +149,9 @@ export default function Home() {
               <Icon name="scale" /> Issue gold
             </Link>
           </Magnet>
+          <Link to="/j/return" className="btn-ghost ml-3 h-14 border-cream/30 px-6 text-lg text-cream hover:bg-white/10" data-testid="cta-return">
+            <Icon name="down" /> Receive return
+          </Link>
         </div>
       </div>
     </VantaFog>

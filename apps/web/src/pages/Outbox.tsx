@@ -22,7 +22,10 @@ function Row({ item }: { item: OutboxItem }) {
         <span className="truncate font-semibold">{item.label}</span>
         <StatusChip status={item.status} />
       </div>
-      <p className="num text-sm text-muted">{item.reading} g at {item.purity_ppt} → {mgToGrams(item.fine_mg)} g fine · {when(item.client_created_at)}</p>
+      <p className="num text-sm text-muted">
+        <span className="mr-1.5 rounded-full bg-line px-2 py-0.5 text-xs font-semibold text-ink">{item.kind === "return" ? "Return" : "Issue"}</span>
+        {item.reading} g at {item.purity_ppt} → {mgToGrams(item.fine_mg)} g fine{item.scrap ? ` · scrap ${item.scrap.reading} g` : ""} · {when(item.client_created_at)}
+      </p>
       {item.status === "synced" && item.result ? (
         <p className="font-mono text-xs text-gold-deep">
           #{item.result.seq} <DecryptedText text={item.result.hash.slice(0, 32) + "…"} animateOn="view" sequential speed={20} characters="0123456789abcdef" />

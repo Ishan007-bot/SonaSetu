@@ -14,7 +14,7 @@ export const MODE_STYLE: Record<AgentMode, string> = {
   replay: "bg-white/10 text-cream/75 ring-1 ring-white/20",
 };
 const MODE_LABEL: Record<AgentMode, string> = { live: "Lyzr live", fallback: "Rules (fallback)", replay: "Replay" };
-const AGENT: Record<string, string> = { order: "Order Agent", voice_intent: "Voice Intent" };
+const AGENT: Record<string, string> = { order: "Order Agent", voice_intent: "Voice Intent", wastage_explainer: "Wastage Explainer" };
 const TRIGGER: Record<string, string> = {
   "ledger.ISSUE": "Gold issued", "order.created": "Order created", "ledger.RETURN_PIECE": "Piece returned",
   "ledger.RETURN_SCRAP": "Scrap returned", "followup.due": "Follow-up due", "voice.received": "Voice note",

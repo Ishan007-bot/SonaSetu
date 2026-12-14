@@ -1,13 +1,13 @@
 // IndexedDB (Dexie) shared by the page and the service worker.
 // Every write goes to the outbox first, with a client UUID (build.md section 8, "Offline").
 import Dexie, { type Table } from "dexie";
-import type { Box, ReadResult } from "./api";
+import type { Box, ReadResult, Assessment } from "./api";
 
 export type OutboxStatus = "pending" | "syncing" | "synced" | "failed";
 
 export interface OutboxItem {
   id: string;                    // client UUID = idempotency key on the server
-  kind: "issue";
+  kind: "issue" | "return";     // return (M9): the piece below, plus scrap
   shop_id: string;
   order_code: string;
   label: string;                 // "A-1043 · Filigree jhumka pair · Subrata Das", for offline display
@@ -23,12 +23,14 @@ export interface OutboxItem {
   photo_id?: string | null;      // set once the photo is on the server
   read?: ReadResult | null;      // reader results, when the photo was read
   reading_confirmed?: boolean;
+  scrap?: { gross_mg: number; purity_ppt: number; reading: string } | null;   // return only, typed
   status: OutboxStatus;
   attempts: number;
   last_error?: string;
   result?: {
     seq: number; hash: string; prev_hash: string; fine_mg: number; flags: string[]; synced_at: string;
     challan?: { id: string; number: string; date: string } | null;     // Rule 55 challan made on the server (M5)
+    assessment?: Assessment;                                           // return only: balance, range, flags (M9)
   };
 }
 

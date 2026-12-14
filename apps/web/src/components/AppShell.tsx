@@ -22,7 +22,7 @@ import { Icon } from "./Icon";
 export function Wordmark({ size = "text-2xl" }: { size?: string }) {
   return (
     <GradientText colors={["#a8761f", "#d9a441", "#f1d9a6", "#d9a441", "#a8761f"]} animationSpeed={7}
-      variant="flow" className={`font-display font-semibold ${size}`}>
+      variant="flow" className={`!justify-start font-display font-semibold ${size}`}>
       SonaSetu
     </GradientText>
   );
@@ -45,7 +45,8 @@ function useSync() {
   return useOutboxSync(onSynced);
 }
 
-function SyncChip() {
+/** compact (phone header): icon plus the waiting count only; the full words stay for screen readers. */
+function SyncChip({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation();
   const { online, pending, syncing } = useSync();
   const ref = useRef<HTMLAnchorElement>(null);
@@ -64,7 +65,12 @@ function SyncChip() {
         {(pending > 0 || !online) && <span className="absolute inset-0 animate-ping rounded-full bg-current opacity-30" />}
         <Icon name={!online ? "cloud-off" : pending ? "clock" : "check"} className="size-4" />
       </span>
-      {pending > 0 ? (
+      {compact ? (
+        <>
+          {pending > 0 && <span className="num text-sm font-semibold">{pending}</span>}
+          <span className="sr-only">{pending > 0 ? t("sync.waiting", { count: pending }) : online ? t("sync.allSealed") : t("sync.offline")}</span>
+        </>
+      ) : pending > 0 ? (
         <ShinyText text={(!online ? `${t("sync.offline")} · ` : "") + t("sync.waiting", { count: pending })}
           color="currentColor" shineColor="#ffffff" speed={syncing ? 1.2 : 2.6} />
       ) : (
@@ -77,6 +83,7 @@ function SyncChip() {
 const TABS = [
   { to: "/j", key: "home", icon: "home", hint: "Gold out, orders, due dates" },
   { to: "/j/issue", key: "issue", icon: "scale", hint: "Weigh and seal gold" },
+  { to: "/j/return", key: "return", icon: "down", hint: "Piece back, wastage checked" },
   { to: "/j/compliance", key: "compliance", icon: "doc", hint: "Challans and ITC-04" },
   { to: "/j/voice", key: "voice", icon: "mic", hint: "Voice notes, any language" },
   { to: "/j/outbox", key: "outbox", icon: "sync", hint: "Waiting to sync" },
@@ -84,7 +91,9 @@ const TABS = [
 
 function useActiveTab() {
   const { pathname } = useLocation();
-  return TABS.findIndex((tab) => (tab.to === "/j" ? pathname === "/j" || pathname.startsWith("/j/orders") : pathname.startsWith(tab.to)));
+  const ret = pathname === "/j/return" || /^\/j\/orders\/[^/]+\/return$/.test(pathname);
+  return TABS.findIndex((tab) => (tab.to === "/j/return" ? ret
+    : tab.to === "/j" ? pathname === "/j" || (pathname.startsWith("/j/orders") && !ret) : pathname.startsWith(tab.to)));
 }
 
 /** A pill that slides (elastic) to the active item: one ink "page marker" for the whole app. */
@@ -116,7 +125,7 @@ function BottomNav() {
         <NavLink key={tab.to} to={tab.to} end={tab.to === "/j"} data-tab
           className={`relative z-10 flex h-[52px] flex-1 flex-col items-center justify-center rounded-2xl text-xs font-semibold transition-colors ${i === active ? "text-gold" : "text-muted"}`}>
           <Icon name={tab.icon} className="size-5" />
-          {t(`nav.${tab.key}`)}
+          {t(tab.key === "issue" ? "nav.issueShort" : `nav.${tab.key}`)}
         </NavLink>
       ))}
     </nav>
@@ -255,20 +264,20 @@ function PhoneHeader() {
             <span className="block truncate text-xs text-muted" data-testid="shop-name">{session?.shopName}</span>
           </span>
         </Link>
-        <div className="flex items-center gap-1">
-          <SyncChip />
-          <Link to="/k-sim" className="grid size-11 place-items-center rounded-full text-muted hover:bg-white" aria-label="Karigar phone">
+        <div className="flex shrink-0 items-center">
+          <SyncChip compact />
+          <Link to="/k-sim" className="grid size-10 place-items-center rounded-full text-muted hover:bg-white" aria-label="Karigar phone">
             <Icon name="phone" className="size-5" />
           </Link>
-          <Link to="/control" className="grid size-11 place-items-center rounded-full text-muted hover:bg-white" aria-label="Control Room">
+          <Link to="/control" className="grid size-10 place-items-center rounded-full text-muted hover:bg-white" aria-label="Control Room">
             <Icon name="grid" className="size-5" />
           </Link>
-          <button className="grid size-11 place-items-center rounded-full text-muted hover:bg-white"
+          <button className="grid size-10 place-items-center rounded-full text-muted hover:bg-white"
             aria-label={reduced ? "Turn animations on" : "Reduce animations"} title={reduced ? "Animations off" : "Animations on"}
             onClick={() => setReducedMotion(!reduced)}>
             <Icon name={reduced ? "motion-off" : "motion"} className="size-5" />
           </button>
-          <button className="grid size-11 place-items-center rounded-full text-muted hover:bg-white" aria-label="Sign out"
+          <button className="grid size-10 place-items-center rounded-full text-muted hover:bg-white" aria-label="Sign out"
             onClick={() => { signOut(); navigate("/login"); }}>
             <Icon name="logout" className="size-5" />
           </button>

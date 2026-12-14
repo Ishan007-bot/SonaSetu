@@ -1,6 +1,7 @@
 // Order card with the QR code. Printed, or shown on a second phone next to the scale pan, so the
-// camera sees the order and the reading in one photo (build.md section 6.2). The full order detail
-// (timeline, balance bar, agent notes) is built in M9.
+// camera sees the order and the reading in one photo (build.md section 6.2). M9 adds the order detail:
+// "Receive return" while the gold is out, the wastage verdict (mass-balance bar, usual-range gauge, the
+// Wastage Explainer's words) once the piece is back, and the timeline of every event on the order.
 import { useGSAP } from "@gsap/react";
 import { useQuery } from "@tanstack/react-query";
 import gsap from "gsap";
@@ -19,13 +20,17 @@ import { mgToGrams } from "../lib/gold";
 import { cleanName, useKarigars, useOutbox } from "../lib/hooks";
 import { useDesktop } from "../lib/media";
 import { useSession } from "../lib/session";
+import { OrderTimeline } from "./receive/OrderTimeline";
+import { Explanation, MassBalanceBar, VerdictChip, WastageGauge } from "./receive/Wastage";
 
 export default function OrderCard() {
   const { code = "" } = useParams();
   const session = useSession()!;
   const q = useQuery({ queryKey: ["order", code], queryFn: () => api.order(code) });
   const { byId } = useKarigars(session.shopId);
-  const local = useOutbox(session.shopId).find((i) => i.order_code === code);
+  const mine = useOutbox(session.shopId).filter((i) => i.order_code === code);
+  const local = mine.find((i) => i.kind !== "return");
+  const returning = mine.find((i) => i.kind === "return" && i.status !== "failed");
   const shine = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const desktop = useDesktop();
@@ -76,6 +81,9 @@ export default function OrderCard() {
             {o.status === "draft" && !local && (
               <Link to={`/j/issue?order=${o.code}`} className="btn-gold h-14 w-fit px-8 text-lg"><Icon name="scale" /> Issue gold for {o.code}</Link>
             )}
+            {OUT.has(o.status) && !returning && (
+              <Link to={`/j/orders/${o.code}/return`} className="btn-gold h-14 w-fit px-8 text-lg" data-testid="receive-return-cta"><Icon name="scale" /> Receive return for {o.code}</Link>
+            )}
           </div>
         </div>
       ) : (
@@ -106,9 +114,41 @@ export default function OrderCard() {
       {!desktop && o.status === "draft" && !local && (
         <Link to={`/j/issue?order=${o.code}`} className="btn-gold h-14 text-lg"><Icon name="scale" /> Issue gold for {o.code}</Link>
       )}
+      {!desktop && OUT.has(o.status) && !returning && (
+        <Link to={`/j/orders/${o.code}/return`} className="btn-gold h-14 text-lg" data-testid="receive-return-cta"><Icon name="scale" /> Receive return for {o.code}</Link>
+      )}
+      {returning && returning.status !== "synced" && (
+        <p className="card p-4 text-muted" data-testid="return-pending">The return is saved on this phone and seals itself when you are back online.</p>
+      )}
+
+      {o.balance.piece > 0 && <WastagePanel o={o} />}
 
       <OrderChallans code={o.code} shopId={session.shopId} status={o.status} />
+      <OrderTimeline code={o.code} version={`${o.status}-${o.ledger_entry_count}`} />
     </div>
+  );
+}
+
+const OUT = new Set(["issued", "in_progress", "disputed"]);
+
+/** Once the piece is back (M9): the verdict, the balance drawn as one bar, the gauge, and the explanation. */
+function WastagePanel({ o }: { o: OrderDetail }) {
+  const q = useQuery({ queryKey: ["assessment", o.code, o.ledger_entry_count], queryFn: () => api.assessment(o.code) });
+  const a = q.data?.assessment;
+  return (
+    <section className="grid gap-4" data-testid="wastage-panel">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-2xl">Wastage</h2>
+        {a && <VerdictChip a={a} />}
+      </div>
+      {a ? (
+        <div className="grid gap-5 lg:grid-cols-2">
+          <div className="card p-5"><MassBalanceBar b={a.balance} /></div>
+          <div className="card p-5"><WastageGauge ppt={Math.max(0, a.balance.wastage_ppt)} range={a.range} allowance={a.allowance_ppt} flags={a.flags} /></div>
+        </div>
+      ) : <div className="card h-40 animate-pulse" />}
+      <Explanation code={o.code} version={o.ledger_entry_count} />
+    </section>
   );
 }
 

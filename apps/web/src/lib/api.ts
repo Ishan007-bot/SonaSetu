@@ -118,6 +118,16 @@ export const api = {
   itc04Url: (shopId: string, fy: string, period: Itc04Period, table: "zip" | "4" | "5a" = "zip") =>
     `/api/itc04/export?shop_id=${shopId}&fy=${fy}&period=${period}&table=${table}`,
   pdfUrl: (id: string, download = false) => `/api/challans/${id}/pdf${download ? "?download=true" : ""}`,
+  receiveReturn: (code: string, body: {
+    client_uuid: string; client_created_at: string; qr_token_seen: string | null;
+    piece: { gross_mg: number; purity_ppt: number; photo_id: string | null };
+    scrap: { gross_mg: number; purity_ppt: number } | null;
+  }) => call<ReturnResult>(`/api/orders/${encodeURIComponent(code)}/return`, json(body)),
+  wastage: (code: string, lang?: string, fresh = false) =>
+    call<WastageView>(`/api/orders/${encodeURIComponent(code)}/wastage?${new URLSearchParams({ ...(lang ? { lang } : {}), ...(fresh ? { fresh: "true" } : {}) })}`),
+  assessment: (code: string) =>
+    call<{ order_code: string; assessment: Assessment }>(`/api/orders/${encodeURIComponent(code)}/wastage?explain=false`),
+  timeline: (code: string) => call<{ order_code: string; status: string; items: TimelineItem[] }>(`/api/orders/${encodeURIComponent(code)}/timeline`),
   issue: (code: string, body: {
     client_uuid: string; client_created_at: string; gross_mg: number; purity_ppt: number;
     photo_id: string | null; qr_token_seen: string | null;
@@ -266,3 +276,27 @@ export const ksim = {
     return call<SimResult>(`/api/karigar-sim/${karigarId}/inbound`, { method: "POST", body: f });
   },
 };
+
+// ---------------------------------------------------------------- Receive return, wastage (M9; build.md 5.3, 5.5)
+export type WastageFlag = "outside_usual_range" | "above_allowance";
+export interface UsualRange {
+  p05_ppt: number; p50_ppt: number; p95_ppt: number; basis: "fitted" | "process" | "default";
+  history: number; since_fit: number; fitted_at: string | null;
+}
+export interface Assessment {
+  balance: Balance; range: UsualRange | null; returned: boolean; allowance_ppt: number | null;
+  sweepings_owner: string | null; flags: WastageFlag[];
+}
+export interface ReturnResult {
+  order_code: string; status: string; entries: LedgerEntry[]; flags: string[]; duplicate: boolean;
+  challan: ChallanBrief | null; assessment: Assessment;
+}
+export interface WastageView {
+  assessment: Assessment; facts: Record<string, unknown> & { language: string };
+  explanation: string | null; next_step: string | null; mode: AgentMode | null; run_id: string | null;
+  guard?: string[]; cached?: boolean;
+}
+export interface TimelineItem {
+  at: string; kind: string; title: string; detail: string | null; seq?: number; hash?: string; challan_id?: string;
+  language?: string | null; voice?: boolean; mode?: AgentMode | null;
+}
