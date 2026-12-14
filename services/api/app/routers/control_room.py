@@ -86,7 +86,7 @@ def restore(body: RestoreIn, session: Session = Depends(get_session)):
 
 
 # ---------------------------------------------------------------- M7: what the jury screen shows
-MODES = ("auto", "replay", "off")
+MODES = ("auto", "fallback", "replay", "off")
 STREAM_TOPICS = {"agent.run", "agent.step", "ledger.committed", "order.status", "order.created", "message.queued",
                  "chain.tampered", "chain.restored", "mode.changed", "voice.received", "confirmation.recorded",
                  "message.delivered"}
@@ -244,7 +244,7 @@ def get_mode():
 @router.post("/mode", dependencies=[Depends(require_admin)])
 def set_mode(body: ModeIn):
     """Demo-safe toggle (build.md 12): auto = live with fallback, replay = recorded answers only,
-    off = live without recording. Lasts until the API restarts; .env sets the start value."""
+    fallback = rules only, no Lyzr call (venue network down, nothing recorded); off = live without recording. Lasts until the API restarts; .env sets the start value."""
     mode = body.mode.lower()
     if mode not in MODES:
         raise HTTPException(status_code=422, detail=f"mode must be one of {', '.join(MODES)}")

@@ -3,6 +3,7 @@
 The answer is always one of three modes, shown on every run and never hidden:
   live      Lyzr answered and the answer passed its contract
   fallback  Lyzr was unreachable, slow, unconfigured or kept breaking the contract: rule-based code answered
+  fallback  DEMO_SAFE_MODE=fallback (or no key / no agent id / a failed call): the rule-based answer
   replay    DEMO_SAFE_MODE=replay: a recorded live answer (or the fallback when none was recorded)
 """
 from __future__ import annotations
@@ -75,6 +76,9 @@ def chat(agent_key: str, message: dict, *, session_id: str, user_id: str, contra
         hit = replay.get(agent_key, rkey)
         return AgentResult(hit if hit is not None else fallback(message), mode="replay", latency_ms=ms(),
                            error=None if hit is not None else "nothing recorded for this input; rule-based answer")
+
+    if mode_setting == "fallback":
+        return AgentResult(fallback(message), mode="fallback", latency_ms=ms(), error="demo-safe mode: rules only")
 
     agent = registry.agent_id(agent_key)
     key = settings.LYZR_API_KEY.strip()
