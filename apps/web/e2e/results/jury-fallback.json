@@ -1,0 +1,407 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Users\\Ishan Ganguly\\OneDrive\\Desktop\\tech4bharat\\sonasetu\\apps\\web\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "e2e/jury.spec.ts",
+      "--repeat-each",
+      "3",
+      "--reporter=json"
+    ],
+    "configFile": "C:\\Users\\Ishan Ganguly\\OneDrive\\Desktop\\tech4bharat\\sonasetu\\apps\\web\\playwright.config.ts",
+    "rootDir": "C:/Users/Ishan Ganguly/OneDrive/Desktop/tech4bharat/sonasetu/apps/web/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/Ishan Ganguly/OneDrive/Desktop/tech4bharat/sonasetu/apps/web/test-results",
+        "repeatEach": 3,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/Ishan Ganguly/OneDrive/Desktop/tech4bharat/sonasetu/apps/web/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "C:\\Users\\Ishan Ganguly\\OneDrive\\Desktop\\tech4bharat\\sonasetu\\apps\\web\\test-results",
+        "repeatEach": 3,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "C:\\Users\\Ishan Ganguly\\OneDrive\\Desktop\\tech4bharat\\sonasetu\\apps\\web\\e2e",
+        "snapshotDir": "C:\\Users\\Ishan Ganguly\\OneDrive\\Desktop\\tech4bharat\\sonasetu\\apps\\web\\e2e",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 120000,
+        "use": {
+          "userAgent": "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.8195.19 Mobile Safari/537.36",
+          "viewport": {
+            "width": 412,
+            "height": 839
+          },
+          "deviceScaleFactor": 2.625,
+          "isMobile": true,
+          "hasTouch": true,
+          "defaultBrowserType": "chromium",
+          "screen": {
+            "width": 412,
+            "height": 915
+          },
+          "baseURL": "http://localhost:8088",
+          "serviceWorkers": "allow",
+          "trace": "retain-on-failure",
+          "screenshot": "only-on-failure"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "webServer": [],
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.66.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "jury.spec.ts",
+      "file": "jury.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "jury flow, fallback mode: issue -> confirm -> return -> refiner -> settle -> passport verify",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 360000,
+              "annotations": [
+                {
+                  "type": "issued",
+                  "description": "24 s"
+                },
+                {
+                  "type": "confirmed",
+                  "description": "26 s"
+                },
+                {
+                  "type": "returned",
+                  "description": "34 s"
+                },
+                {
+                  "type": "refined",
+                  "description": "79 s"
+                },
+                {
+                  "type": "settled",
+                  "description": "86 s"
+                },
+                {
+                  "type": "verified",
+                  "description": "89 s"
+                },
+                {
+                  "type": "agent modes",
+                  "description": "fallback, fallback, fallback, fallback, fallback, fallback, fallback, fallback, fallback"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 90397,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    },
+                    {
+                      "text": ""
+                    },
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-14T17:38:03.204Z",
+                  "annotations": [
+                    {
+                      "type": "issued",
+                      "description": "24 s"
+                    },
+                    {
+                      "type": "confirmed",
+                      "description": "26 s"
+                    },
+                    {
+                      "type": "returned",
+                      "description": "34 s"
+                    },
+                    {
+                      "type": "refined",
+                      "description": "79 s"
+                    },
+                    {
+                      "type": "settled",
+                      "description": "86 s"
+                    },
+                    {
+                      "type": "verified",
+                      "description": "89 s"
+                    },
+                    {
+                      "type": "agent modes",
+                      "description": "fallback, fallback, fallback, fallback, fallback, fallback, fallback, fallback, fallback"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 360000,
+              "annotations": [
+                {
+                  "type": "issued",
+                  "description": "10 s"
+                },
+                {
+                  "type": "confirmed",
+                  "description": "12 s"
+                },
+                {
+                  "type": "returned",
+                  "description": "19 s"
+                },
+                {
+                  "type": "refined",
+                  "description": "76 s"
+                },
+                {
+                  "type": "settled",
+                  "description": "81 s"
+                },
+                {
+                  "type": "verified",
+                  "description": "83 s"
+                },
+                {
+                  "type": "agent modes",
+                  "description": "fallback, fallback, fallback, fallback, fallback, fallback, fallback, fallback, fallback"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 84621,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    },
+                    {
+                      "text": ""
+                    },
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-14T17:39:36.498Z",
+                  "annotations": [
+                    {
+                      "type": "issued",
+                      "description": "10 s"
+                    },
+                    {
+                      "type": "confirmed",
+                      "description": "12 s"
+                    },
+                    {
+                      "type": "returned",
+                      "description": "19 s"
+                    },
+                    {
+                      "type": "refined",
+                      "description": "76 s"
+                    },
+                    {
+                      "type": "settled",
+                      "description": "81 s"
+                    },
+                    {
+                      "type": "verified",
+                      "description": "83 s"
+                    },
+                    {
+                      "type": "agent modes",
+                      "description": "fallback, fallback, fallback, fallback, fallback, fallback, fallback, fallback, fallback"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 360000,
+              "annotations": [
+                {
+                  "type": "issued",
+                  "description": "9 s"
+                },
+                {
+                  "type": "confirmed",
+                  "description": "11 s"
+                },
+                {
+                  "type": "returned",
+                  "description": "18 s"
+                },
+                {
+                  "type": "refined",
+                  "description": "64 s"
+                },
+                {
+                  "type": "settled",
+                  "description": "70 s"
+                },
+                {
+                  "type": "verified",
+                  "description": "72 s"
+                },
+                {
+                  "type": "agent modes",
+                  "description": "fallback, fallback, fallback, fallback, fallback, fallback, fallback, fallback, fallback"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 73529,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    },
+                    {
+                      "text": ""
+                    },
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-14T17:41:04.344Z",
+                  "annotations": [
+                    {
+                      "type": "issued",
+                      "description": "9 s"
+                    },
+                    {
+                      "type": "confirmed",
+                      "description": "11 s"
+                    },
+                    {
+                      "type": "returned",
+                      "description": "18 s"
+                    },
+                    {
+                      "type": "refined",
+                      "description": "64 s"
+                    },
+                    {
+                      "type": "settled",
+                      "description": "70 s"
+                    },
+                    {
+                      "type": "verified",
+                      "description": "72 s"
+                    },
+                    {
+                      "type": "agent modes",
+                      "description": "fallback, fallback, fallback, fallback, fallback, fallback, fallback, fallback, fallback"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bd087a8a24a4fcfc5ab5-64b3e192ef472e07a29c",
+          "file": "jury.spec.ts",
+          "line": 53,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-14T17:38:02.136Z",
+    "duration": 258144.164,
+    "expected": 3,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

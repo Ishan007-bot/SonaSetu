@@ -210,7 +210,7 @@ export interface QueuedMessage {
   created_at: string | null;
 }
 export interface ControlSnapshot {
-  shop_id: string; mode: "auto" | "replay" | "off";
+  shop_id: string; mode: "auto" | "fallback" | "replay" | "off";
   lyzr: { key: boolean; agents: Record<string, boolean>; replay_recorded: Record<string, number> };
   kpis: { gold_out_fine_g: number; unexplained_loss_month_g: number; orders_returned_month: number;
           median_days_to_payment: number | null; open_disputes: number };

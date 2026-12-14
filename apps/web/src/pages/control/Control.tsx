@@ -109,11 +109,11 @@ function AdminBar({ snap, adminKey, setAdminKey }: { snap: ControlSnapshot; admi
     <div className="flex flex-wrap items-center gap-2">
       <span className="text-xs text-cream/55">Demo-safe mode</span>
       <div className="flex rounded-full bg-white/10 p-1" role="tablist">
-        {(["auto", "replay", "off"] as const).map((m) => (
+        {(["auto", "fallback", "replay", "off"] as const).map((m) => (
           <button key={m} role="tab" aria-selected={snap.mode === m} disabled={mode.isPending}
             onClick={() => mode.mutate(m)} data-testid={`mode-${m}`}
             className={`rounded-full px-3 py-1 text-sm font-semibold transition ${snap.mode === m ? "bg-gold text-ink" : "text-cream/75 hover:text-cream"}`}>
-            {m}
+            {m === "fallback" ? "rules only" : m}
           </button>
         ))}
       </div>
@@ -190,7 +190,7 @@ export default function Control() {
   }, { scope: root, dependencies: [!!s] });
 
   if (!shopId) return <ShopPicker />;
-  const lyzrOn = s?.lyzr.key && s.lyzr.agents.order;
+  const lyzrOn = s?.lyzr.key && s.lyzr.agents.order && s.mode !== "fallback";
   return (
     <div ref={root} className="relative min-h-dvh overflow-x-clip bg-ink text-cream" data-testid="control-room">
       <VantaBg kind="net" className="pointer-events-none !fixed inset-0 opacity-70" />

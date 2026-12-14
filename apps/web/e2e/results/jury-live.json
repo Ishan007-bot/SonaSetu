@@ -1,0 +1,407 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Users\\Ishan Ganguly\\OneDrive\\Desktop\\tech4bharat\\sonasetu\\apps\\web\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "e2e/jury.spec.ts",
+      "--repeat-each",
+      "3",
+      "--reporter=json"
+    ],
+    "configFile": "C:\\Users\\Ishan Ganguly\\OneDrive\\Desktop\\tech4bharat\\sonasetu\\apps\\web\\playwright.config.ts",
+    "rootDir": "C:/Users/Ishan Ganguly/OneDrive/Desktop/tech4bharat/sonasetu/apps/web/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/Ishan Ganguly/OneDrive/Desktop/tech4bharat/sonasetu/apps/web/test-results",
+        "repeatEach": 3,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/Ishan Ganguly/OneDrive/Desktop/tech4bharat/sonasetu/apps/web/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "C:\\Users\\Ishan Ganguly\\OneDrive\\Desktop\\tech4bharat\\sonasetu\\apps\\web\\test-results",
+        "repeatEach": 3,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "C:\\Users\\Ishan Ganguly\\OneDrive\\Desktop\\tech4bharat\\sonasetu\\apps\\web\\e2e",
+        "snapshotDir": "C:\\Users\\Ishan Ganguly\\OneDrive\\Desktop\\tech4bharat\\sonasetu\\apps\\web\\e2e",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 120000,
+        "use": {
+          "userAgent": "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.8195.19 Mobile Safari/537.36",
+          "viewport": {
+            "width": 412,
+            "height": 839
+          },
+          "deviceScaleFactor": 2.625,
+          "isMobile": true,
+          "hasTouch": true,
+          "defaultBrowserType": "chromium",
+          "screen": {
+            "width": 412,
+            "height": 915
+          },
+          "baseURL": "http://localhost:8088",
+          "serviceWorkers": "allow",
+          "trace": "retain-on-failure",
+          "screenshot": "only-on-failure"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "webServer": [],
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.66.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "jury.spec.ts",
+      "file": "jury.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "jury flow, live mode: issue -> confirm -> return -> refiner -> settle -> passport verify",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 360000,
+              "annotations": [
+                {
+                  "type": "issued",
+                  "description": "11 s"
+                },
+                {
+                  "type": "confirmed",
+                  "description": "20 s"
+                },
+                {
+                  "type": "returned",
+                  "description": "29 s"
+                },
+                {
+                  "type": "refined",
+                  "description": "134 s"
+                },
+                {
+                  "type": "settled",
+                  "description": "141 s"
+                },
+                {
+                  "type": "verified",
+                  "description": "145 s"
+                },
+                {
+                  "type": "agent modes",
+                  "description": "live, live, live, live, live, live, live, live"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 147377,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    },
+                    {
+                      "text": ""
+                    },
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-14T17:42:36.175Z",
+                  "annotations": [
+                    {
+                      "type": "issued",
+                      "description": "11 s"
+                    },
+                    {
+                      "type": "confirmed",
+                      "description": "20 s"
+                    },
+                    {
+                      "type": "returned",
+                      "description": "29 s"
+                    },
+                    {
+                      "type": "refined",
+                      "description": "134 s"
+                    },
+                    {
+                      "type": "settled",
+                      "description": "141 s"
+                    },
+                    {
+                      "type": "verified",
+                      "description": "145 s"
+                    },
+                    {
+                      "type": "agent modes",
+                      "description": "live, live, live, live, live, live, live, live"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 360000,
+              "annotations": [
+                {
+                  "type": "issued",
+                  "description": "31 s"
+                },
+                {
+                  "type": "confirmed",
+                  "description": "43 s"
+                },
+                {
+                  "type": "returned",
+                  "description": "57 s"
+                },
+                {
+                  "type": "refined",
+                  "description": "147 s"
+                },
+                {
+                  "type": "settled",
+                  "description": "157 s"
+                },
+                {
+                  "type": "verified",
+                  "description": "159 s"
+                },
+                {
+                  "type": "agent modes",
+                  "description": "live, live, live, live, live, live, live, live"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 162508,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    },
+                    {
+                      "text": ""
+                    },
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-14T17:45:07.090Z",
+                  "annotations": [
+                    {
+                      "type": "issued",
+                      "description": "31 s"
+                    },
+                    {
+                      "type": "confirmed",
+                      "description": "43 s"
+                    },
+                    {
+                      "type": "returned",
+                      "description": "57 s"
+                    },
+                    {
+                      "type": "refined",
+                      "description": "147 s"
+                    },
+                    {
+                      "type": "settled",
+                      "description": "157 s"
+                    },
+                    {
+                      "type": "verified",
+                      "description": "159 s"
+                    },
+                    {
+                      "type": "agent modes",
+                      "description": "live, live, live, live, live, live, live, live"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 360000,
+              "annotations": [
+                {
+                  "type": "issued",
+                  "description": "15 s"
+                },
+                {
+                  "type": "confirmed",
+                  "description": "24 s"
+                },
+                {
+                  "type": "returned",
+                  "description": "35 s"
+                },
+                {
+                  "type": "refined",
+                  "description": "118 s"
+                },
+                {
+                  "type": "settled",
+                  "description": "127 s"
+                },
+                {
+                  "type": "verified",
+                  "description": "129 s"
+                },
+                {
+                  "type": "agent modes",
+                  "description": "live, live, live, live, live, live, live, live"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 131251,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    },
+                    {
+                      "text": ""
+                    },
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-14T17:47:53.288Z",
+                  "annotations": [
+                    {
+                      "type": "issued",
+                      "description": "15 s"
+                    },
+                    {
+                      "type": "confirmed",
+                      "description": "24 s"
+                    },
+                    {
+                      "type": "returned",
+                      "description": "35 s"
+                    },
+                    {
+                      "type": "refined",
+                      "description": "118 s"
+                    },
+                    {
+                      "type": "settled",
+                      "description": "127 s"
+                    },
+                    {
+                      "type": "verified",
+                      "description": "129 s"
+                    },
+                    {
+                      "type": "agent modes",
+                      "description": "live, live, live, live, live, live, live, live"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bd087a8a24a4fcfc5ab5-4861f49b4fc1cfc7bbcf",
+          "file": "jury.spec.ts",
+          "line": 53,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-14T17:42:35.173Z",
+    "duration": 451885.874,
+    "expected": 3,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

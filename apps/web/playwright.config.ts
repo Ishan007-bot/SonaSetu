@@ -11,12 +11,13 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     ...devices["Pixel 7"],
-    baseURL: "http://localhost:4173",
+    // E2E_BASE_URL points the tests at a deployed stack (Caddy, e.g. http://localhost:8088); otherwise vite preview
+    baseURL: process.env.E2E_BASE_URL ?? "http://localhost:4173",
     serviceWorkers: "allow",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
-  webServer: {
+  webServer: process.env.E2E_BASE_URL ? undefined : {
     command: "npx vite build && npx vite preview --port 4173 --strictPort",
     url: "http://localhost:4173",
     timeout: 180_000,
