@@ -351,3 +351,30 @@ export const refiner = {
   confirm: (b: LotBody) => call<Lot>("/api/refiner/lots", json(b)),
   lots: () => call<Lot[]>("/api/refiner/lots"),
 };
+
+// ---------------------------------------------------------------- M11 settlement
+export interface SettlementLine {
+  code: "LABOUR" | "GST_5PCT_ON_JOBWORK" | "WASTAGE_WITHIN_ALLOWANCE_MG" | "EXCESS_LOSS_FOR_DISCUSSION_MG";
+  paise?: number; mg?: number; reason_jeweller: string; reason_karigar: string;
+}
+export interface ApprovalView { decision: "approve" | "reject"; channel: string; at: string | null; transcript: string | null }
+export interface SettlementView {
+  id: string; order_code: string; order_status: string; process: string; design: string | null;
+  shop_id: string | null; shop_name: string | null; karigar: { id: string; name: string | null };
+  status: "pending_approval" | "approved" | "paid" | "rejected"; lines: SettlementLine[];
+  labour_paise: number; gst_paise: number; total_paise: number; karigar_summary: string | null;
+  drafted_by: string | null; run_id: string | null;
+  approvals: { jeweller: ApprovalView | null; karigar: ApprovalView | null };
+  can_pay: boolean; upi_ref: string | null; simulated: boolean; paid_at: string | null; created_at: string | null;
+}
+export const settlements = {
+  forOrder: async (code: string): Promise<SettlementView | null> => {
+    try { return await call<SettlementView>(`/api/orders/${code}/settlement`); }
+    catch (e) { if (e instanceof HttpError && e.status === 404) return null; throw e; }
+  },
+  draft: (code: string) => call<SettlementView>(`/api/orders/${code}/settlement`, { method: "POST" }),
+  get: (id: string) => call<SettlementView>(`/api/settlements/${id}`),
+  list: (shopId: string) => call<SettlementView[]>(`/api/settlements?shop_id=${shopId}`),
+  decide: (id: string, decision: "approve" | "reject") => call<SettlementView>(`/api/settlements/${id}/approve`, json({ decision })),
+  pay: (id: string) => call<SettlementView>(`/api/settlements/${id}/pay`, { method: "POST" }),
+};

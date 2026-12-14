@@ -3,11 +3,11 @@
 // "Receive return" while the gold is out, the wastage verdict (mass-balance bar, usual-range gauge, the
 // Wastage Explainer's words) once the piece is back, and the timeline of every event on the order.
 import { useGSAP } from "@gsap/react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import gsap from "gsap";
 import { QRCodeSVG } from "qrcode.react";
 import { useRef } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import CountUp from "../components/bits/CountUp";
 import SpotlightCard from "../components/bits/SpotlightCard";
 import TiltedCard from "../components/bits/TiltedCard";
@@ -15,7 +15,7 @@ import { ChallanRow } from "../components/ChallanRow";
 import { Icon } from "../components/Icon";
 import { daysLeft, StatusChip } from "../components/OrderTile";
 import { GoldReadout } from "../components/GoldReadout";
-import { api, type OrderDetail } from "../lib/api";
+import { api, HttpError, settlements, type OrderDetail } from "../lib/api";
 import { mgToGrams } from "../lib/gold";
 import { cleanName, useKarigars, useOutbox } from "../lib/hooks";
 import { useDesktop } from "../lib/media";
@@ -121,6 +121,7 @@ export default function OrderCard() {
         <p className="card p-4 text-muted" data-testid="return-pending">The return is saved on this phone and seals itself when you are back online.</p>
       )}
 
+      {["returned", "reconciled", "settled"].includes(o.status) && <SettlePanel code={o.code} status={o.status} />}
       {o.balance.piece > 0 && <WastagePanel o={o} />}
 
       <OrderChallans code={o.code} shopId={session.shopId} status={o.status} />
@@ -240,6 +241,42 @@ function Balance({ o, barRef }: { o: OrderDetail; barRef: React.RefObject<HTMLDi
       </ul>
       {o.karigar_confirmation && <KarigarWord c={o.karigar_confirmation} />}
       {b.piece > 0 && <p className="text-sm text-muted">Observed loss {(b.wastage_ppt / 10).toFixed(1)}% · unexplained {(b.unexplained_ppt / 10).toFixed(1)}%{o.terms ? ` · allowance ${(o.terms.wastage_allowance_ppt / 10).toFixed(1)}%` : ""}</p>}
+    </div>
+  );
+}
+
+
+/** M11: draft the settlement once the piece is back, or open the one in progress. */
+function SettlePanel({ code, status }: { code: string; status: string }) {
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["settlement-of", code], queryFn: () => settlements.forOrder(code) });
+  const draft = useMutation({
+    mutationFn: () => settlements.draft(code),
+    onSuccess: (s) => { qc.invalidateQueries({ queryKey: ["order", code] }); navigate(`/j/settlements/${s.id}`); },
+  });
+  if (q.isLoading) return null;
+  const s = q.data;
+  if (s) {
+    const paid = s.status === "paid";
+    return (
+      <Link to={`/j/settlements/${s.id}`} className="card flex items-center gap-4 p-4 hover:border-gold/60" data-testid="open-settlement">
+        <span className={`grid size-12 place-items-center rounded-2xl ${paid ? "bg-ok text-cream" : "bg-gold/15 text-gold-deep"}`}><Icon name="rupee" /></span>
+        <span className="flex-1">
+          <span className="block font-semibold">Settlement · ₹{(s.total_paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
+          <span className="block text-sm text-muted">{paid ? `Paid · ${s.upi_ref} (simulated)` : s.status === "approved" ? "Both approved: ready to pay" : "Waiting for approvals"}</span>
+        </span>
+        <Icon name="arrow" className="size-5 text-gold" />
+      </Link>
+    );
+  }
+  if (status === "settled") return null;
+  return (
+    <div className="grid gap-2">
+      <button className="btn-gold h-14 text-lg" onClick={() => draft.mutate()} disabled={draft.isPending} data-testid="settle-cta">
+        <Icon name="rupee" /> {draft.isPending ? "The Settlement Agent is writing it up…" : `Draft the settlement for ${code}`}
+      </button>
+      {draft.error && <p className="text-sm text-bad">{draft.error instanceof HttpError ? draft.error.message : "Could not draft. Check the connection."}</p>}
     </div>
   );
 }

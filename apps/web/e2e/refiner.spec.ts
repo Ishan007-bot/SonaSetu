@@ -82,7 +82,12 @@ test("slip photo in, read, confirmed and poured: the order's unexplained loss fa
   await expect(card).toBeVisible();
   const after = Number(await card.getByTestId("unexplained-after").getAttribute("data-ppt"));
   const before = Number(await card.getAttribute("data-before"));
-  expect(after).toBeLessThan(before);
+  expect(after).toBeLessThanOrEqual(before);          // in tenths of a percent: a small share may not move it
+  // exactly, in milligrams: the confirmed lot gave this order a share and its unexplained loss fell by it
+  const lots = await (await request.get(`${API}/api/refiner/lots`)).json();
+  const mine = lots[0].orders.find((o: { code: string }) => o.code === order.code);
+  expect(mine.share_mg).toBeGreaterThan(0);
+  expect(mine.unexplained_after_mg).toBe(mine.unexplained_before_mg - mine.share_mg);
   await expect(page.getByTestId("unattributed")).toBeVisible();
   await expect(page.getByTestId("sums")).toHaveAttribute("data-exact", "true");
   await page.screenshot({ path: path.join(SHOTS, "refiner-poured.png"), fullPage: true });
