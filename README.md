@@ -16,7 +16,8 @@ What we build and why: `../plan.md`. How we build it: `../build.md`.
 | M6 Speech adapter, number normaliser, Voice Intent Agent (Lyzr), `/j/voice` | Done for text (20/20 live Lyzr) and Sarvam speech (20/20 when Sarvam speaks the prompts and hears them back); the recorded-audio acceptance still needs 20 human recordings |
 | M7 Tool API, Order Agent on Lyzr, Control Room trace (`/control`) | Done (live on Lyzr gpt-4o; tool calls relayed by the API until a public URL exists) |
 | M8 Karigar channel: simulator (`/k-sim`), inbound voice notes, confirmations, spoken receipts | Done (live on Lyzr and Sarvam) |
-| M9 onward | Not started |
+| M9 Wastage model fit, Wastage Explainer (Lyzr), Receive return screen, order timeline | Done (planted over-loss flagged, neutral explanation live; recall 0.84 at the build.md p95 rule, 0.92 at p90) |
+| M10 onward | Not started |
 
 ## Run it
 
@@ -274,6 +275,47 @@ notes have a transcript toggle and play back; replies have a Listen button and a
 chips; a banner while we wait for an answer. On a laptop, Vanta fog behind the phone and a side panel that draws
 the last note step by step on a GSAP rail (heard → understood, with the Lyzr/fallback chip → ledger → spoken reply).
 The order card shows the karigar's confirmation.
+
+## M9 endpoints
+
+| Method | Path | What |
+|---|---|---|
+| POST | `/api/orders/{code}/return` | the piece back (`piece{gross_mg,purity_ppt,photo_id}`, optional `scrap`, `client_uuid`, `qr_token_seen`); seals scrap then piece, status → returned, back challan; idempotent; 409 unless gold is out |
+| GET | `/api/orders/{code}/wastage?lang&fresh` | balance, usual range, flags and the Wastage Explainer's words (en, kn, hi, bn; cached per order version) |
+| GET | `/api/orders/{code}/wastage?explain=false` | balance, range and flags only: no agent, no Lyzr credits (live preview, gauge) |
+| GET | `/api/orders/{code}/timeline` | every event on the order in time order: ledger, challans, karigar notes, messages, agent runs |
+
+**Wastage model (build.md 5.5).** Hierarchical logit model: loss rate per karigar and process around a process
+mean. PyMC needs ~1 GB more disk than C: has, so `ml/wastage/fit_pymc.py` samples the same model and priors with a
+NumPy Gibbs sampler (4 chains, 1000 tune + 1000 draws, r-hat ≤ 1.002) and uses PyMC when it is installed
+(`--sampler auto|pymc|numpy`). Between nightly fits each new return updates its group's range (conjugate update),
+and a return is never judged against a range that includes itself. Flags: above the 95th percentile of the usual
+range → `outside_usual_range`; above the agreed allowance → `above_allowance`. Neither blocks anything.
+
+**Synthetic history.** `python -m data.synth.generate --seed 42` also seeds 9 more shops (S01–S09), 46 more
+karigars (50 in all), 1,834 returned orders with 164 planted over-losses (labels in
+`data/synth/labels/wastage_returns.csv`), then fits. The demo shop gets no history; A-1042's karigar has 11 past
+filigree returns, so A-1042 reads 6.5% inside a usual 4.0–9.9%, above the 4.0% allowance.
+
+**Evaluation.** `python -m ml.eval.eval_wastage` fits on all but the last 500 returns and judges those 500 in
+order (38 planted): recall 0.842, precision 1.0 at the p95 rule, short of plan.md's 0.9 recall. Threshold sweep:
+p90 gives recall 0.921 / precision 0.946, which meets the target. The cut-off is one constant, `Z95` in
+`services/api/app/domain/wastage.py` (1.645 = 95th percentile, 1.2816 = 90th; it also sets the top of the band
+on the gauge). It stays at build.md's p95 until you choose. `--explain N` runs the live explainer on N flagged returns:
+11 of 11 live, all passed the neutral-language guard.
+
+**Wastage Explainer (Lyzr, gpt-4o).** Given only facts the code computed; the guard rejects any number not in the
+facts, any blame word (en/hi/bn/kn), a reply not in the asked script, or a reply that omits the usual range when
+the order is outside it. Any failure → a neutral template in the same language.
+
+**Web.** `/j/return` and `/j/orders/:code/return` (tab "Return", Home "Receive return"): choose an order out with a
+karigar → photo of the piece with the order card (both readers, or typed) → scrap → seal. While weighing, the
+mass-balance bar and the gauge show what sealing now would mean. Works offline through the outbox like Issue gold.
+After sealing: the verdict chip, the GSAP-drawn bar (piece / scrap / recovered / not yet accounted for), the gauge
+(usual-range band drawn with DrawSVG, the needle swings to the loss with an elastic ease, the figure counts up) and
+the explanation revealed word by word (React Bits ScrollReveal) with a language switch. Amber, never red, for a loss
+outside the usual range. The order card adds the same wastage panel and a timeline whose gold rail draws itself as
+you scroll (GSAP ScrollTrigger, in step with Lenis). The Control Room shows Wastage Explainer runs.
 
 ## Rules the code enforces
 
