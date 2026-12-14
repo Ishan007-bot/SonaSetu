@@ -11,3 +11,4 @@ test-results/
 playwright-report/
 apps/web/e2e/screens/
 data/synth/issue_photos/
+data/synth/refiner_samples/test/

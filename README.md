@@ -17,7 +17,8 @@ What we build and why: `../plan.md`. How we build it: `../build.md`.
 | M7 Tool API, Order Agent on Lyzr, Control Room trace (`/control`) | Done (live on Lyzr gpt-4o; tool calls relayed by the API until a public URL exists) |
 | M8 Karigar channel: simulator (`/k-sim`), inbound voice notes, confirmations, spoken receipts | Done (live on Lyzr and Sarvam) |
 | M9 Wastage model fit, Wastage Explainer (Lyzr), Receive return screen, order timeline | Done (planted over-loss flagged, neutral explanation live; recall 0.92, precision 0.95 at the p90 rule) |
-| M10 onward | Not started |
+| M10 Refiner slip OCR, Slip Reader (Lyzr), allocation, the pour | Done (A-1042 6.5% → 3.1%, unattributed shown, sums exact; slip fields 0.993 on 60 slips, 1.000 on 30 held out) |
+| M11 onward | Not started |
 
 ## Run it
 
@@ -289,8 +290,8 @@ The order card shows the karigar's confirmation.
 mean. PyMC needs ~1 GB more disk than C: has, so `ml/wastage/fit_pymc.py` samples the same model and priors with a
 NumPy Gibbs sampler (4 chains, 1000 tune + 1000 draws, r-hat ≤ 1.002) and uses PyMC when it is installed
 (`--sampler auto|pymc|numpy`). Between nightly fits each new return updates its group's range (conjugate update),
-and a return is never judged against a range that includes itself. Flags: above the 95th percentile of the usual
-range (90th percentile) → `outside_usual_range`; above the agreed allowance → `above_allowance`. Neither blocks anything.
+and a return is never judged against a range that includes itself. Flags: above the 90th percentile of the usual
+range → `outside_usual_range`; above the agreed allowance → `above_allowance`. Neither blocks anything.
 
 **Synthetic history.** `python -m data.synth.generate --seed 42` also seeds 9 more shops (S01–S09), 46 more
 karigars (50 in all), 1,834 returned orders with 164 planted over-losses (labels in
@@ -316,6 +317,59 @@ After sealing: the verdict chip, the GSAP-drawn bar (piece / scrap / recovered /
 the explanation revealed word by word (React Bits ScrollReveal) with a language switch. Amber, never red, for a loss
 outside the usual range. The order card adds the same wastage panel and a timeline whose gold rail draws itself as
 you scroll (GSAP ScrollTrigger, in step with Lenis). The Control Room shows Wastage Explainer runs.
+
+## M10 endpoints
+
+| Method | Path | What |
+|---|---|---|
+| GET | `/api/refiner/samples` | the ready slips: the hero lot (Sri Lakshmi Refinery, LOT/2612/0457) and a misprinted one |
+| GET | `/api/refiner/karigars` | karigars with the shops they work for (a lot can span shops) |
+| POST | `/api/refiner/slips` | a slip photo (`photo`) or `sample_id` → OCR lines with boxes, the 9 fields, where each came from (agent / rules), problems by field, the karigar matched from the printed name |
+| POST | `/api/refiner/plan` | karigar, period, fields, declared off-platform gold → who would get what, before/after unexplained loss, unattributed, `sums_exact`, problems |
+| POST | `/api/refiner/lots` | confirm: 201 with the lot; 422 with the problems; 409 if the refiner + lot number exists; idempotent on `client_uuid` |
+| GET | `/api/refiner/lots`, `/api/refiner/lots/{id}` | confirmed lots as recorded, with each order's share, ledger seq and hash |
+
+**Reading a slip (build.md 6.3).** PaddleOCR (PP-OCRv4 mobile detector, the English recogniser reader B already
+uses) gives lines with positions in reading order. The **Slip Reader** agent on Lyzr (gpt-4o-mini, JSON) fills the
+fields; a rule reader reads the same lines. A guard keeps an agent value only if it is printed on the slip, and if
+the agent's gross × fineness ÷ 1000 does not give its fine weight but the rule reader's printed figures do, it takes
+the rule reader's (this caught the one held-out miss: gross and fine swapped). Each field shows its source on screen.
+Code then checks: fine ≈ gross × fineness ÷ 1000 within 0.5%, slip date inside the period, refiner + lot number not
+used before, all required fields present. Problems are named by field and block confirm until fixed or edited.
+All Paddle calls run on one worker thread (Paddle's predictor fails now and then when called from rotating threads);
+the models load and the two sample slips are read at API start, so the hero slip waits only for the agent (~4 s).
+
+**Allocation (build.md 5.4, implemented as written).** Candidates are the karigar's orders whose piece came back in
+the period, at every shop. Weight = fine processed × the process's dust rate (casting 1.5%, filigree 4%, stone setting
+1.5%, chain 2.5%); declared off-platform gold gets its own weight (2.5%) and goes to unattributed. Shares are integer
+milligrams, capped at each order's still-unrecovered loss; rounding crumbs and anything above the caps stay
+unattributed. Allocated + unattributed = recovered, exactly (Hypothesis property test). Confirming writes one
+`RECOVERY_ALLOC` entry (purity 1000, verified) per order on its own shop's chain, so the mass balance and wastage
+update everywhere.
+
+**The hero lot.** `data/synth/hero_lot.py` (run by the seed) picks the printed recovery that brings A-1042 to exactly
+3.1%: 1.474 g at 612 = 0.902 g fine for Subrata Das, 1 Nov–4 Dec, 4.000 g declared off-platform. Split: A-1042
+(Swarnarekha) +0.620 g, 6.5% → 3.1%; S04-0203 (Kanaka, casting) +0.197 g, 2.1% → 0.8%; unattributed 0.085 g. It is
+not confirmed by the seed or the tests on the demo database: confirming it is the demo moment, and the ledger is
+append-only. `test_refiner.py::test_hero_lot_acceptance` confirms it in its own database.
+
+**Evaluation.** `python -m data.synth.slips --n 60 --seed 7` renders 60 synthetic slips (three layouts, stamps,
+photographed: perspective, blur, glare, JPEG) with labels; `python -m ml.eval.eval_slip` scores the 7 build.md
+fields (plus the period). Live agent: **0.993** field accuracy, 95% of slips all right (rule reader alone 0.988).
+The rule reader was tuned on that set, so 30 more (`--seed 8 --out data/synth/slips_heldout`, `--key
+slip_heldout`) are held out: **1.000** live agent, 1.000 rule reader. Remaining misses are OCR reading "LOT" as
+"L0T". Target 0.95 (plan.md). For e2e tests and demos without a real slip: `python -m data.synth.slip_photo
+--customer "Test Karigar (e2e)" --fine-mg 300 --from 2026-12-14 --to 2026-12-14`.
+
+**Web.** `/refiner` ("Refiner" on the sign-in screen). Vanta waves behind the header (the melt). 1 · pick a ready
+slip (GlareHover cards) or photograph one (`capture="environment"`); the slip is scanned by the gold line while it
+is read, then every OCR box lights up in turn (GSAP stagger) and focusing a field pulses its box on the photo.
+2 · the fields with their source chips and the three checks. 3 · karigar (matched from the slip), declared
+off-platform gold, and the split, recomputed live as you edit. Confirm (StarBorder + ClickSpark): the plan rows fly
+into the result (GSAP Flip), gold particles leave the ingot along curved paths (MotionPathPlugin) and land on each
+order card, whose unexplained loss counts down (CountUp); the rest drops into "unattributed" and the sum line turns
+green when it is exact. Recent lots below (AnimatedList). The order timeline shows "Recovered by the refiner"; the
+Control Room shows Slip Reader runs (OCR → Lyzr → guard → allocation.confirm).
 
 ## Rules the code enforces
 
