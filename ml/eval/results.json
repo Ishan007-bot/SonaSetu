@@ -583,5 +583,91 @@
     "accept": true,
     "ocr_ms_p95": null,
     "at": "2026-12-14T11:07:22+00:00"
+  },
+  "agent": {
+    "fallback": {
+      "set": "synthetic (simulated jeweller and karigar, injected failures)",
+      "mode": "fallback",
+      "n": 200,
+      "closure_without_rescue": 1.0,
+      "target": 0.9,
+      "accept": true,
+      "by_scenario": {
+        "clean": {
+          "n": 40,
+          "closed": 40
+        },
+        "no_reply": {
+          "n": 40,
+          "closed": 40
+        },
+        "delay": {
+          "n": 40,
+          "closed": 40
+        },
+        "mismatch": {
+          "n": 40,
+          "closed": 40
+        },
+        "ocr_fail": {
+          "n": 40,
+          "closed": 40
+        }
+      },
+      "failed_checks": {},
+      "errors": [],
+      "median_tool_calls_per_order": 12.0,
+      "agent_runs_per_order": 7.8,
+      "agent_runs_total": 1560,
+      "orders_with_mode": {
+        "fallback": 200
+      },
+      "orders_where_code_guard_filled_a_step": 0,
+      "p95_agent_latency_ms": 92,
+      "minutes": 2.4,
+      "at": "2026-12-14T13:18:07+00:00"
+    },
+    "live": {
+      "set": "synthetic (simulated jeweller and karigar, injected failures)",
+      "mode": "live",
+      "n": 10,
+      "closure_without_rescue": 1.0,
+      "target": 0.9,
+      "accept": true,
+      "by_scenario": {
+        "clean": {
+          "n": 2,
+          "closed": 2
+        },
+        "no_reply": {
+          "n": 2,
+          "closed": 2
+        },
+        "delay": {
+          "n": 2,
+          "closed": 2
+        },
+        "mismatch": {
+          "n": 2,
+          "closed": 2
+        },
+        "ocr_fail": {
+          "n": 2,
+          "closed": 2
+        }
+      },
+      "failed_checks": {},
+      "errors": [],
+      "median_tool_calls_per_order": 14.0,
+      "agent_runs_per_order": 7.8,
+      "agent_runs_total": 78,
+      "orders_with_mode": {
+        "live": 10
+      },
+      "orders_where_code_guard_filled_a_step": 5,
+      "p95_agent_latency_ms": 15382,
+      "minutes": 8.8,
+      "at": "2026-12-14T13:27:04+00:00"
+    }
   }
 }
