@@ -18,7 +18,7 @@ const ROLES = [
   { key: "jeweller", title: "Jeweller or munim", text: "Issue gold, receive returns, settle", ready: true, icon: "store" },
   { key: "karigar", title: "Karigar", text: "Voice notes on WhatsApp (phone simulator)", ready: true, go: "/k-sim", icon: "user" },
   { key: "control", title: "Control Room", text: "Live agents and the ledger chain", ready: true, go: "/control", icon: "link" },
-  { key: "refiner", title: "Refiner", text: "Upload lot slips", ready: false, when: "M10", icon: "scale" },
+  { key: "refiner", title: "Refiner", text: "Upload a sweepings lot slip", ready: true, go: "/refiner", icon: "flame" },
 ] as const;
 
 const FACTS = [
@@ -112,8 +112,7 @@ export default function Login() {
                     <span className="block font-semibold">{r.title}</span>
                     <span className="block text-sm text-cream/65">{r.text}</span>
                   </span>
-                  {r.ready || !("when" in r) ? <Icon name="arrow" className="size-5 text-gold" />
-                    : <span className="chip bg-white/10 text-xs text-cream/70">Coming in {"when" in r ? r.when : ""}</span>}
+                  <Icon name="arrow" className="size-5 text-gold" />
                 </button>
               </SpotlightCard>
             ))}

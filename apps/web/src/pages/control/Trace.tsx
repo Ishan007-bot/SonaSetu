@@ -14,15 +14,16 @@ export const MODE_STYLE: Record<AgentMode, string> = {
   replay: "bg-white/10 text-cream/75 ring-1 ring-white/20",
 };
 const MODE_LABEL: Record<AgentMode, string> = { live: "Lyzr live", fallback: "Rules (fallback)", replay: "Replay" };
-const AGENT: Record<string, string> = { order: "Order Agent", voice_intent: "Voice Intent", wastage_explainer: "Wastage Explainer" };
+const AGENT: Record<string, string> = { order: "Order Agent", voice_intent: "Voice Intent", wastage_explainer: "Wastage Explainer", slip_reader: "Slip Reader" };
 const TRIGGER: Record<string, string> = {
   "ledger.ISSUE": "Gold issued", "order.created": "Order created", "ledger.RETURN_PIECE": "Piece returned",
   "ledger.RETURN_SCRAP": "Scrap returned", "followup.due": "Follow-up due", "voice.received": "Voice note",
-  "voice.typed": "Typed note",
+  "voice.typed": "Typed note", "refiner.slip": "Refiner slip", "refiner.lot_confirmed": "Lot confirmed",
 };
 const TOOL_ICON: Record<string, Parameters<typeof Icon>[0]["name"]> = {
   get_order: "doc", get_ledger: "link", get_terms: "doc", get_karigar_load: "user", request_challan: "doc",
   send_message: "phone", schedule_followup: "clock", propose_reassignment: "user", handoff_to_cafe: "store",
+  "ocr.paddle": "image", "guard": "shield", "allocation.confirm": "flame",
 };
 
 export function ModeChip({ mode, small = false }: { mode: AgentMode | null; small?: boolean }) {

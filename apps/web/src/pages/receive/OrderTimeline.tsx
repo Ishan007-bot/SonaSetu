@@ -18,6 +18,7 @@ const LOOK: Record<string, [string, string]> = {
   return_piece: ["scale", "bg-gold text-ink"],
   return_scrap: ["scale", "bg-gold-deep text-cream"],
   challan: ["doc", "bg-ink text-gold"],
+  recovery_alloc: ["flame", "bg-gold-soft text-gold-deep"],
   karigar_confirm: ["shield", "bg-ok text-cream"],
   karigar_dispute: ["alert", "bg-warn text-cream"],
   agent_wastage: ["sparkle", "bg-ink text-gold"],

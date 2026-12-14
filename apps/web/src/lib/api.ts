@@ -300,3 +300,54 @@ export interface TimelineItem {
   at: string; kind: string; title: string; detail: string | null; seq?: number; hash?: string; challan_id?: string;
   language?: string | null; voice?: boolean; mode?: AgentMode | null;
 }
+
+// ---- M10 refiner
+export interface SlipFields {
+  refiner_name: string | null; lot_no: string | null; date: string | null; customer_name: string | null;
+  gross_weight_g: number | null; fineness_ppt: number | null; fine_weight_g: number | null;
+  period_start: string | null; period_end: string | null;
+}
+export type SlipField = keyof SlipFields;
+export interface SlipProblem { field: SlipField | string; problem: string }
+export interface OcrLine { text: string; conf: number; box: [number, number, number, number]; row: number }
+export interface RefinerKarigar { id: string; name: string | null; languages: string[] | null; shops: number; orders: number }
+export interface SlipRead {
+  photo_id: string; image_url: string; size: [number, number]; lines: OcrLine[]; ocr_ms: number;
+  fields: SlipFields; source: Record<string, "agent" | "rules" | null>; mode: AgentMode; guard: string[];
+  run_id: string; error: string | null; problems: SlipProblem[]; karigar: RefinerKarigar | null;
+}
+export interface RefinerSample { id: string; title: string; note: string; karigar_id: string; declared_off_platform_mg: number; image_url: string }
+export interface LotOrder {
+  order_id: string; code: string; process: string; design: string | null; shop_id: string; shop_name: string;
+  issued_mg: number; observed_loss_mg: number; share_mg: number; unexplained_before_mg: number; unexplained_after_mg: number;
+  wastage_ppt: number; unexplained_before_ppt: number; unexplained_after_ppt: number;
+  cap_mg?: number; weight?: number; seq?: number; hash?: string;
+}
+export interface LotPlan {
+  karigar_id: string; karigar_name: string | null; period_start: string; period_end: string;
+  recovered_mg: number; declared_off_platform_mg: number; orders: LotOrder[]; shops: { id: string; name: string }[];
+  allocated_mg: number; unattributed_mg: number; sums_exact: boolean; problems: SlipProblem[];
+}
+export interface Lot {
+  id: string; lot_no: string; refiner_name: string; karigar_id: string; karigar_name: string | null;
+  slip_date: string | null; period_start: string | null; period_end: string | null; gross_mg: number | null;
+  fineness_ppt: number | null; recovered_mg: number; declared_off_platform_mg: number; photo_id: string | null;
+  orders: LotOrder[]; shops: string[]; allocated_mg: number; unattributed_mg: number; sums_exact: boolean;
+  created_at: string | null; synthetic: boolean;
+}
+export interface LotBody {
+  karigar_id: string; period_start: string; period_end: string; fields: SlipFields;
+  declared_off_platform_mg: number; photo_id?: string | null; client_uuid?: string; run_id?: string | null;
+}
+export const refiner = {
+  samples: () => call<RefinerSample[]>("/api/refiner/samples"),
+  karigars: () => call<RefinerKarigar[]>("/api/refiner/karigars"),
+  read: (src: { photo: Blob } | { sample_id: string }) => {
+    const f = new FormData();
+    if ("photo" in src) f.append("photo", src.photo, "slip.jpg"); else f.append("sample_id", src.sample_id);
+    return call<SlipRead>("/api/refiner/slips", { method: "POST", body: f });
+  },
+  plan: (b: LotBody) => call<LotPlan>("/api/refiner/plan", json(b)),
+  confirm: (b: LotBody) => call<Lot>("/api/refiner/lots", json(b)),
+  lots: () => call<Lot[]>("/api/refiner/lots"),
+};
