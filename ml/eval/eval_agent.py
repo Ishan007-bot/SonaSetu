@@ -200,14 +200,22 @@ def main() -> None:
     ap.add_argument("--n", type=int, default=200)
     ap.add_argument("--mode", choices=["fallback", "live", "replay"], default="fallback")
     ap.add_argument("--seed", type=int, default=11)
+    ap.add_argument("--smoke", action="store_true",
+                    help="after a deploy (build.md 14): one order per scenario in the server's own mode; "
+                         "results.json is not touched; exits 1 unless every order closes")
     args = ap.parse_args()
+    if args.smoke:
+        args.n = len(SCENARIOS)
 
     from sqlalchemy.engine import make_url
 
     from app.config import settings
-    if args.mode == "fallback":
+    if args.smoke:
+        pass                                        # whatever DEMO_SAFE_MODE and the key say on this server
+    elif args.mode == "fallback":
         settings.LYZR_API_KEY = ""                  # every agent answers from its rule-based fallback
-    settings.DEMO_SAFE_MODE = "replay" if args.mode == "replay" else "auto"
+    if not args.smoke:
+        settings.DEMO_SAFE_MODE = "replay" if args.mode == "replay" else "auto"
     url = make_url(settings.DATABASE_URL).set(database="sonasetu_eval").render_as_string(hide_password=False)
     Session = _db(url)
     seed = _seed(Session)
@@ -266,6 +274,9 @@ def main() -> None:
         "minutes": round((time.perf_counter() - t0) / 60, 1),
         "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
+    if args.smoke:
+        print(f"smoke: {sum(r['closed'] for r in rows)}/{len(rows)} closed", by, failed_checks or "", errors[:3] or "")
+        raise SystemExit(0 if all(r["closed"] for r in rows) else 1)
     res = json.loads(RESULTS.read_text(encoding="utf-8")) if RESULTS.exists() else {}
     res.setdefault("agent", {})[args.mode] = out
     RESULTS.write_text(json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8")
