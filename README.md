@@ -19,7 +19,8 @@ What we build and why: `../plan.md`. How we build it: `../build.md`.
 | M9 Wastage model fit, Wastage Explainer (Lyzr), Receive return screen, order timeline | Done (planted over-loss flagged, neutral explanation live; recall 0.92, precision 0.95 at the p90 rule) |
 | M10 Refiner slip OCR, Slip Reader (Lyzr), allocation, the pour | Done (A-1042 6.5% → 3.1%, unattributed shown, sums exact; slip fields 0.993 on 60 slips, 1.000 on 30 held out) |
 | M11 Settlement, two approvals (app + karigar voice), Settlement Agent (Lyzr), simulated UPI | Done (cannot pay without both approvals: tested in pytest and Playwright) |
-| M12 onward | Not started |
+| M12 Work Passport: consent, Ed25519 signing, share QR, public verify page | Done (QR link on a phone shows "Signature valid"; a changed number shows invalid: tested) |
+| M13 onward | Not started |
 
 ## Run it
 
@@ -402,6 +403,33 @@ a missing line, or karigar text in the wrong script; templates in en/hi/bn/kn ar
 total counts up (CountUp), each line with both reasons, a React Bits Stepper for the two approvals and payment,
 Approve with ClickSpark, Pay locked until both said yes (the page polls for the karigar's voice answer), and a
 receipt labelled "simulated UPI". The Control Room shows Settlement Agent runs.
+
+## M12 endpoints
+
+| Method | Path | What |
+|---|---|---|
+| GET | `/.well-known/sonasetu-passport-key` | the Ed25519 public key (raw, base64url) the verify page checks against |
+| GET | `/api/passport/{karigar_id}` | the karigar's card: full summary (for them), consent switches, recent shares |
+| PUT | `/api/passport/{karigar_id}/consent` | `share_volume`, `share_ontime`, `share_wastage` (all off until switched on) |
+| POST | `/api/passport/{karigar_id}/share` | `{audience, days}` → signed share token, `/verify/{token}`, expiry (default 7 days, max 90) |
+| GET | `/api/verify/{token}` | the exact signed text (`payload_text`), its signature, and whether it has expired |
+
+**Summary (build.md 5.9).** From the ledger across every shop: orders completed, months active, shops (count only);
+on-time % (piece back on or before the due date); median loss for the karigar's main process next to the median for
+that process across all karigars. Subrata Das (demo): 17 orders, 6 months, 2 shops, 88% on time, 5.9% vs 5.3%.
+Only consented groups go into the payload; name and skills always do.
+
+**Signing.** Payload (with the token, audience, issue and expiry times) → canonical JSON (sorted keys, no spaces,
+UTF-8; integers and strings only) → Ed25519 (`cryptography`). The seed is `PASSPORT_SIGNING_KEY_B64` in `.env`
+(`python scripts/genkey.py` writes one and never prints it; changing it invalidates every passport shared so far).
+The verify page checks the signature in the browser over the exact served text with `@noble/ed25519` (pure JS, so it
+also works on a phone opening an http:// LAN link) and shows only what it parsed from that text.
+
+**Web.** `/passport/:karigarId` (from the karigar phone simulator, "Work Passport"): the card (SpotlightCard),
+three consent switches, audience and validity, "Sign and share" (ClickSpark) and the QR (springs in with GSAP).
+`/verify/:token` (public): "Signature valid ✓" (ShinyText) with a seal stamped on (GSAP), the summary, issuer,
+audience and expiry, an "Expired" mark when past it, "What was signed", and "Try changing a number", which edits the
+text locally and shows "Signature invalid ✗".
 
 ## Rules the code enforces
 
