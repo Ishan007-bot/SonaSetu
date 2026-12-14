@@ -186,6 +186,8 @@ class WastageParams(Base):
     p50_ppt: Mapped[int | None]
     p95_ppt: Mapped[int | None]
     fitted_at: Mapped[datetime | None]
+    sigma_logit: Mapped[float | None]
+    source: Mapped[str | None]
 
 
 class Challan(Base):

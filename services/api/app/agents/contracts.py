@@ -47,3 +47,10 @@ class OrderTurn(BaseModel):
     def model_post_init(self, _ctx) -> None:
         if not self.tool_calls and self.final is None:
             raise ValueError("give tool_calls or final")
+
+
+# ---------------------------------------------------------------- Wastage Explainer (build.md 7.4; M9)
+class WastageExplanation(BaseModel):
+    explanation: str = Field(min_length=10, max_length=700)
+    next_step: str = Field(min_length=5, max_length=300)
+    tone_check: Literal["neutral"]

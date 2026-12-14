@@ -6,21 +6,24 @@ and its follow-up run one after the other). Events arrive only after their trans
 
     order.created                 -> Order Agent
     ledger.committed kind=ISSUE   -> Order Agent (request_challan, send_message, schedule_followup)
-    ledger.committed kind=RETURN_*-> Order Agent (the Wastage Explainer joins in M9)
+    ledger.committed kind=RETURN_*-> Order Agent; RETURN_PIECE also -> Wastage Explainer (M9)
     followup.due (clock, 30 s)    -> Order Agent
+    the same clock refits the wastage model once a day (build.md 5.5: nightly)
 """
 from __future__ import annotations
 
 import logging
 import threading
+import time
 import uuid
 from collections import defaultdict
+from datetime import datetime, timedelta, timezone
 from concurrent.futures import ThreadPoolExecutor
 
 from sqlalchemy.orm import sessionmaker
 
 from app import events
-from app.agents import order_agent
+from app.agents import order_agent, wastage_explainer
 
 log = logging.getLogger(__name__)
 
@@ -56,6 +59,15 @@ def _run(event_type: str, order_id: str, entry_id: int | None) -> None:
                 order_agent.run(session, event_type, uuid.UUID(order_id), entry_id=entry_id)
         except Exception:  # noqa: BLE001  (an agent failure must never take the API down)
             log.exception("order agent failed for %s on %s", order_id, event_type)
+        if event_type == "ledger.RETURN_PIECE":
+            try:
+                with _factory()() as session:
+                    from app.models import Order
+                    order = session.get(Order, uuid.UUID(order_id))
+                    if order is not None:
+                        wastage_explainer.explain(session, order, trigger="ledger.RETURN_PIECE")
+            except Exception:  # noqa: BLE001
+                log.exception("wastage explainer failed for %s", order_id)
 
 
 def submit(event_type: str, order_id: str, entry_id: int | None = None):
@@ -86,6 +98,25 @@ def _clock() -> None:
                     submit("followup.due", str(order_id))
         except Exception:  # noqa: BLE001
             log.exception("follow-up clock failed")
+        _maybe_refit()
+
+
+def _maybe_refit() -> None:
+    """Refit the wastage model when the last fit is a day old (checked every 10 minutes)."""
+    if time.monotonic() - _state.get("fit_checked", -1e9) < 600:
+        return
+    _state["fit_checked"] = time.monotonic()
+    try:
+        from sqlalchemy import func, select
+
+        from app.domain import wastage
+        from app.models import WastageParams
+        with _factory()() as session:
+            last = session.scalar(select(func.max(WastageParams.fitted_at)))
+            if last is None or datetime.now(timezone.utc) - last > timedelta(hours=24):
+                log.info("wastage refit: %s", wastage.fit(session))
+    except Exception:  # noqa: BLE001
+        log.exception("wastage refit failed")
 
 
 def start() -> None:
