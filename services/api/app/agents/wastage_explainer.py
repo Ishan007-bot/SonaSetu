@@ -106,8 +106,8 @@ def facts(order: Order, a: dict, lang: str) -> dict:
         "recovered_g": _g(b["recovered"]), "observed_loss_g": _g(b["observed_loss"]),
         "unexplained_g": _g(b["unexplained"]), "wastage_pct": _pct(b["wastage_ppt"]),
         "unexplained_pct": _pct(b["unexplained_ppt"]),
-        "usual_low_pct": _pct(r.get("p05_ppt")), "usual_typical_pct": _pct(r.get("p50_ppt")),
-        "usual_high_pct": _pct(r.get("p95_ppt")), "allowance_pct": _pct(a["allowance_ppt"]),
+        "usual_low_pct": _pct(r.get("low_ppt")), "usual_typical_pct": _pct(r.get("typical_ppt")),
+        "usual_high_pct": _pct(r.get("high_ppt")), "allowance_pct": _pct(a["allowance_ppt"]),
         "flags": a["flags"], "sweepings_owner": a["sweepings_owner"],
     }
 

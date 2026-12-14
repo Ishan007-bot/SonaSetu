@@ -58,7 +58,7 @@ def test_sampler_recovers_a_known_process_rate():
 
 def test_range_before_any_fit_uses_published_defaults(session, karigar_id):
     r = wastage.range_for(session, karigar_id, "filigree")
-    assert r["basis"] == "default" and r["p05_ppt"] < 50 < r["p95_ppt"]
+    assert r["basis"] == "default" and r["low_ppt"] < 50 < r["high_ppt"] and r["percentile"] == 90
 
 
 # ---------------------------------------------------------------- return API
@@ -144,7 +144,7 @@ def test_assessment_only_skips_the_agent(api, session, shop_id, karigar_id):
     before = session.query(AgentRun).count()
     out = api.get(f"/api/orders/{code}/wastage?explain=false").json()          # still out: range, nothing back yet
     assert set(out) == {"order_code", "assessment"} and out["assessment"]["returned"] is False
-    assert out["assessment"]["range"]["p95_ppt"] > 0
+    assert out["assessment"]["range"]["high_ppt"] > 0
     _return(api, code, 17600, scrap=400)
     out = api.get(f"/api/orders/{code}/wastage?explain=false").json()
     assert out["assessment"]["flags"] == ["outside_usual_range"]

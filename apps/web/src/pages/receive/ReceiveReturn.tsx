@@ -45,7 +45,7 @@ function Preview({ code, pieceFine, scrapFine }: { code: string; pieceFine: numb
   const b = previewBalance(issued, pieceFine, scrapFine);
   const a = w.data?.assessment;
   const flags: WastageFlag[] = [];
-  if (a?.range && b.wastage_ppt > a.range.p95_ppt) flags.push("outside_usual_range");
+  if (a?.range && b.wastage_ppt > a.range.high_ppt) flags.push("outside_usual_range");
   else if (a?.allowance_ppt != null && b.wastage_ppt > a.allowance_ppt) flags.push("above_allowance");
   return (
     <div className="grid gap-4 rounded-[1.4rem] border border-line bg-white/80 p-5" data-testid="return-preview">

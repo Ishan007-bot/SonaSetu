@@ -92,7 +92,7 @@ export function WastageGauge({ ppt, range, allowance, flags }: {
   ppt: number; range: UsualRange | null; allowance: number | null; flags: string[];
 }) {
   const box = useRef<SVGSVGElement>(null);
-  const max = Math.max(60, Math.ceil((Math.max(ppt, range?.p95_ppt ?? 0, allowance ?? 0) * 1.35) / 10) * 10);
+  const max = Math.max(60, Math.ceil((Math.max(ppt, range?.high_ppt ?? 0, allowance ?? 0) * 1.35) / 10) * 10);
   const R = 92, C = { x: 110, y: 108 };
   const ang = (v: number) => Math.PI * (1 - Math.min(Math.max(v, 0), max) / max);
   const pt = (v: number, r = R) => ({ x: C.x + r * Math.cos(ang(v)), y: C.y - r * Math.sin(ang(v)) });
@@ -106,15 +106,15 @@ export function WastageGauge({ ppt, range, allowance, flags }: {
     gsap.fromTo(".g-band", { drawSVG: "0%" }, { drawSVG: "100%", duration: 1, ease: "power2.out" });
     gsap.fromTo(".g-needle", { rotation: -90, svgOrigin: `${C.x} ${C.y}` },
       { rotation: needleDeg(ppt), svgOrigin: `${C.x} ${C.y}`, duration: 1.8, ease: "elastic.out(1, 0.45)", delay: 0.35 });
-  }, { scope: box, dependencies: [ppt, range?.p05_ppt, range?.p95_ppt] });
+  }, { scope: box, dependencies: [ppt, range?.low_ppt, range?.high_ppt] });
   const pct = (v: number) => (v / 10).toFixed(1);
   return (
-    <div className="grid justify-items-center" data-testid="gauge" data-ppt={ppt} data-p95={range?.p95_ppt ?? ""}>
+    <div className="grid justify-items-center" data-testid="gauge" data-ppt={ppt} data-high={range?.high_ppt ?? ""}>
       <svg ref={box} viewBox="-24 -14 268 142" className="w-full max-w-[22rem]" role="img"
-        aria-label={`Loss ${pct(ppt)} percent. Usual range ${range ? `${pct(range.p05_ppt)} to ${pct(range.p95_ppt)}` : "unknown"} percent.`}>
+        aria-label={`Loss ${pct(ppt)} percent. Usual range ${range ? `${pct(range.low_ppt)} to ${pct(range.high_ppt)}` : "unknown"} percent.`}>
         <path d={arc(0, max)} stroke="#E4D9C3" strokeWidth="16" fill="none" strokeLinecap="round" />
-        {range && <path className="g-band" d={arc(range.p05_ppt, range.p95_ppt)} stroke="#2F7A4F" strokeOpacity=".55" strokeWidth="16" fill="none" />}
-        {range && <path d={arc(range.p50_ppt - max / 400, range.p50_ppt + max / 400)} stroke="#2F7A4F" strokeWidth="16" fill="none" />}
+        {range && <path className="g-band" d={arc(range.low_ppt, range.high_ppt)} stroke="#2F7A4F" strokeOpacity=".55" strokeWidth="16" fill="none" />}
+        {range && <path d={arc(range.typical_ppt - max / 400, range.typical_ppt + max / 400)} stroke="#2F7A4F" strokeWidth="16" fill="none" />}
         {allowance != null && (() => { const a = pt(allowance, R - 14), b = pt(allowance, R + 14); return (
           <g><line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#1C1812" strokeWidth="2.5" strokeDasharray="3 2" />
             <text x={pt(allowance, R + 22).x} y={pt(allowance, R + 22).y} fontSize="8" textAnchor="middle" fill="#6B5F4D">allow {pct(allowance)}%</text></g>); })()}
@@ -131,8 +131,8 @@ export function WastageGauge({ ppt, range, allowance, flags }: {
         <span className="ml-1 text-xl text-muted">% lost</span></p>
       {range && (
         <p className="mt-1 text-center text-sm text-muted">
-          usual for this karigar &amp; process: <b className="text-ink">{pct(range.p05_ppt)}–{pct(range.p95_ppt)}%</b>
-          {" "}· typical {pct(range.p50_ppt)}%
+          usual for this karigar &amp; process: <b className="text-ink">{pct(range.low_ppt)}–{pct(range.high_ppt)}%</b>
+          {" "}· typical {pct(range.typical_ppt)}%
           <span className="block text-xs">{range.basis === "fitted" ? `from ${range.history} past returns` : range.basis === "process" ? "no history yet: the process range" : "no fit yet: published ranges"}</span>
         </p>
       )}

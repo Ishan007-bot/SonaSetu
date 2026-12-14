@@ -1,13 +1,17 @@
 """Wastage ranges and flags (build.md 5.5; M9).
 
 Every return is one observation: y = logit(observed loss / issued), in fine gold. The hierarchical model (fitted by
-ml/wastage/fit_pymc.py, nightly and after seeding) gives each karigar x process a usual range: the 5th to 95th
-percentile of what their next return should lose. Between fits, the returns since the fit update that range at
+ml/wastage/fit_pymc.py, nightly and after seeding) gives each karigar x process a usual range: the 10th to 90th
+percentile of what their next return should lose (FLAG_PERCENTILE). Between fits, the returns since the fit update that range at
 once (a conjugate normal update with the fitted spreads). A return is judged against a range that does not include
 itself.
 
 Flags (never an accusation):
-  outside_usual_range   loss above the 95th percentile -> the Wastage Explainer says why and what to check
+  outside_usual_range   loss above the 90th percentile -> the Wastage Explainer says why and what to check
+
+FLAG_PERCENTILE is 90, not build.md's 95: on 500 held-out synthetic returns p95 caught 0.842 of planted over-losses
+(precision 1.0), short of plan.md's recall 0.9 at precision 0.8; p90 gives 0.921 at 0.946 (ml/eval/eval_wastage.py).
+A flag blocks nothing and blames no one, so one extra look in ~20 returns costs less than a missed loss.
   above_allowance       within the usual range but above the agreed allowance -> a terms question, not behaviour
 """
 from __future__ import annotations
@@ -15,6 +19,7 @@ from __future__ import annotations
 import math
 import uuid
 from datetime import datetime, timezone
+from statistics import NormalDist
 
 import numpy as np
 from sqlalchemy import text
@@ -26,7 +31,8 @@ from app.models import Order, Terms, WastageParams
 
 PROCESSES = ("casting", "filigree", "stone_setting", "chain")
 PROCESS_ROW = uuid.UUID(int=0)          # wastage_params row holding a process's prior for a new karigar
-Z95 = 1.6448536269514722
+FLAG_PERCENTILE = 90                    # the usual range is the 10th to the 90th percentile
+Z_FLAG = NormalDist().inv_cdf(FLAG_PERCENTILE / 100)     # 1.2816
 
 # Before any fit: medians from published wastage-charge ranges (build.md 10: 2-6 %), with the generator's spreads.
 DEFAULTS = {"casting": 20, "filigree": 50, "stone_setting": 25, "chain": 30}    # median loss, ppt
@@ -141,7 +147,8 @@ def range_for(session: Session, karigar_id, process: str, *, exclude_order=None)
     ys = [float(y) for y in wm.to_y([o["loss"] for o in newer], [o["issued"] for o in newer])] if newer else []
     mean, sd = range_from(m, v, sigma, ys)
     ppt = lambda x: int(round(1000 * float(wm.expit(x))))  # noqa: E731
-    return {"p05_ppt": ppt(mean - Z95 * sd), "p50_ppt": ppt(mean), "p95_ppt": ppt(mean + Z95 * sd),
+    return {"low_ppt": ppt(mean - Z_FLAG * sd), "typical_ppt": ppt(mean), "high_ppt": ppt(mean + Z_FLAG * sd),
+            "percentile": FLAG_PERCENTILE,
             "basis": basis, "history": n_fit + len(ys), "since_fit": len(ys),
             "fitted_at": fitted_at.isoformat() if fitted_at else None}
 
@@ -155,7 +162,7 @@ def assess(session: Session, order: Order) -> dict:
     flags: list[str] = []
     returned = b["piece"] > 0
     if returned and rng is not None:
-        if b["wastage_ppt"] > rng["p95_ppt"]:
+        if b["wastage_ppt"] > rng["high_ppt"]:
             flags.append("outside_usual_range")
         elif terms is not None and b["wastage_ppt"] > terms.wastage_allowance_ppt:
             flags.append("above_allowance")

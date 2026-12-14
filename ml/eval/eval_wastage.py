@@ -57,15 +57,15 @@ def main() -> None:
             prior = s["groups"][gi[key]] if key in gi else proc[o["process"]]
             ys = seen.get(key, [])
             mean, sd = wastage.range_from(prior["mu_logit"], prior["var_logit"], prior["sigma_logit"], ys)
-            p95 = 1000 * float(wm.expit(mean + wastage.Z95 * sd))
+            high = 1000 * float(wm.expit(mean + wastage.Z_FLAG * sd))
             ppt = 1000 * o["loss"] / o["issued"]
             z = (float(wm.to_y([o["loss"]], [o["issued"]])[0]) - mean) / sd
-            flagged, planted = ppt > p95, labels[o["code"]]["planted"] == "1"
+            flagged, planted = ppt > high, labels[o["code"]]["planted"] == "1"
             tp += flagged and planted
             fp += flagged and not planted
             fn += (not flagged) and planted
             tn += (not flagged) and not planted
-            rows.append({"code": o["code"], "ppt": round(ppt, 1), "p95": round(p95, 1), "flagged": flagged,
+            rows.append({"code": o["code"], "ppt": round(ppt, 1), "high": round(high, 1), "flagged": flagged,
                          "planted": planted, "z": z})
             seen.setdefault(key, []).append(float(wm.to_y([o["loss"]], [o["issued"]])[0]))
 

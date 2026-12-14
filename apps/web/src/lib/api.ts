@@ -280,7 +280,7 @@ export const ksim = {
 // ---------------------------------------------------------------- Receive return, wastage (M9; build.md 5.3, 5.5)
 export type WastageFlag = "outside_usual_range" | "above_allowance";
 export interface UsualRange {
-  p05_ppt: number; p50_ppt: number; p95_ppt: number; basis: "fitted" | "process" | "default";
+  low_ppt: number; typical_ppt: number; high_ppt: number; percentile: number; basis: "fitted" | "process" | "default";
   history: number; since_fit: number; fitted_at: string | null;
 }
 export interface Assessment {

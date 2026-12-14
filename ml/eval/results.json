@@ -219,13 +219,13 @@
     "n_train": 1334,
     "n_test": 500,
     "planted": 38,
-    "tp": 32,
-    "fp": 0,
-    "fn": 6,
-    "tn": 462,
-    "recall": 0.842,
-    "precision": 1.0,
-    "accept": false,
+    "tp": 35,
+    "fp": 2,
+    "fn": 3,
+    "tn": 460,
+    "recall": 0.921,
+    "precision": 0.946,
+    "accept": true,
     "sweep": [
       {
         "above_percentile": 80,
@@ -270,11 +270,48 @@
         "flagged": 21
       }
     ],
-    "explained": 0,
-    "explanations_neutral": 0,
-    "explanations_live": 0,
+    "explained": 4,
+    "explanations_neutral": 4,
+    "explanations_live": 4,
     "rhat_max": 1.002,
-    "samples": [],
-    "at": "2026-12-13T18:58:09+00:00"
+    "samples": [
+      {
+        "code": "S01-0167",
+        "lang": "en",
+        "mode": "live",
+        "guard_rejected": [],
+        "final_passes_guard": true,
+        "explanation": "S01-0167: 3.807 g of fine gold was issued; 3.390 g returned as the piece and 0.174 g as scrap, leaving 0.243 g (6.4%) lost in making. This loss is outside the usual range of 1.2-2.7% for stone setting work. The sweepings are the jeweller's as per the agreed terms.",
+        "next_step": "Weigh the sweepings and send them to the refiner, then review the situation with the karigar."
+      },
+      {
+        "code": "S01-0167",
+        "lang": "kn",
+        "mode": "live",
+        "guard_rejected": [],
+        "final_passes_guard": true,
+        "explanation": "S01-0167: 3.807 ಗ್ರಾಂ ಶುದ್ಧ ಚಿನ್ನ ಹೊರಹೋಗಿದ್ದು, 3.390 ಗ್ರಾಂ ಆಭರಣ ಮತ್ತು 0.174 ಗ್ರಾಂ ಸ್ಕ್ರ್ಯಾಪ್ ಆಗಿ ಮರಳಿದೆ, ಆದ್ದರಿಂದ ತಯಾರಿಕೆಯಲ್ಲಿ 0.243 ಗ್ರಾಂ (6.4%) ಕಡಿಮೆಯಾಯಿತು. ಇದು ಈ ಕಲ್ಲು ಅಳವಡಿಸುವ ಕರ್ಮಾಗಾರಕ್ಕೆ ಸಾಮಾನ್ಯ ಮಿತಿ 1.2-2.7% ಹೊರತಾಗಿದ್ದು, ಕರಿಗರನಿಗೆ ಇದು ವಿವರಿಸಿ.",
+        "next_step": "ಕಸದ ಧೂಳನ್ನು ತೂಗಿ ಮತ್ತು ರಿಫೈನರ್‌ಗೆ ಕಳುಹಿಸಿ, ನಂತರ ಕರಿಗರನೊಂದಿಗೆ ಮಾತುಕತೆ ಮಾಡಿ."
+      },
+      {
+        "code": "S04-0153",
+        "lang": "en",
+        "mode": "live",
+        "guard_rejected": [],
+        "final_passes_guard": true,
+        "explanation": "S04-0153: 19.214 g of fine gold was issued; 17.334 g returned as the piece and 0.413 g as scrap, resulting in a loss of 1.467 g (7.6%) in making. This is outside the usual range of 2.5-5.0% for chain work.",
+        "next_step": "Weigh the sweepings and send them to the refiner, then discuss the results with the karigar."
+      },
+      {
+        "code": "S06-0155",
+        "lang": "en",
+        "mode": "live",
+        "guard_rejected": [],
+        "final_passes_guard": true,
+        "explanation": "S06-0155: 22.153 g of fine gold was issued; 19.966 g returned as the piece and 0.897 g as scrap, leaving 1.290 g (5.8%) lost in making. This loss is outside the usual range of 2.1-4.3% for chain work. Recovered gold, including sweepings, will be shared according to agreed terms.",
+        "next_step": "Weigh the sweepings and send them to the refiner, then discuss this with the karigar to understand the discrepancy."
+      }
+    ],
+    "at": "2026-12-14T10:09:42+00:00"
   }
 }
