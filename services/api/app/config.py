@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     WHATSAPP_TOKEN: str = ""
     WHATSAPP_PHONE_NUMBER_ID: str = ""
     WHATSAPP_VERIFY_TOKEN: str = ""
+    WHATSAPP_APP_SECRET: str = ""          # checks the X-Hub-Signature-256 of every webhook call, when set
+    WHATSAPP_API_VERSION: str = "v21.0"
 
     PASSPORT_SIGNING_KEY_B64: str = ""
     DEMO_SAFE_MODE: str = "auto"
