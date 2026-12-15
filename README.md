@@ -629,7 +629,8 @@ Control Room shows Slip Reader runs (OCR → Lyzr → guard → allocation.confi
 | GET | `/api/orders/{code}/settlement` | the order's live settlement (404 if none) |
 | GET | `/api/settlements?shop_id=`, `/api/settlements/{id}` | settlements with both approvals |
 | POST | `/api/settlements/{id}/approve` | the jeweller's decision in the app (`{"decision": "approve"\|"reject"}`) |
-| POST | `/api/settlements/{id}/pay` | simulated UPI (`SIMUPI-` + 10 hex); **409 unless the jeweller and the karigar both approved** |
+| POST | `/api/settlements/{id}/pay` | body `{utr?}`: without a UTR the simulated reference (`SIMUPI-` + 10 hex); with the bank's UTR (12 to 22 letters or digits) that UTR is the reference. **409 unless the jeweller and the karigar both approved**, UTR or not |
+| PUT | `/api/karigars/{id}/upi` | save the karigar's UPI id (`name@bank`); the settlement then carries `pay_to` with a `upi://pay` link |
 
 **Lines (build.md 5.8, as written).** Labour (per gram of fine gold in the piece, or per piece) + 5% GST on it =
 the money. Loss within the agreed allowance and loss beyond it are lines in grams; the excess is "for discussion",
@@ -651,6 +652,8 @@ a missing line, or karigar text in the wrong script; templates in en/hi/bn/kn ar
 total counts up (CountUp), each line with both reasons, a React Bits Stepper for the two approvals and payment,
 Approve with ClickSpark, Pay locked until both said yes (the page polls for the karigar's voice answer), and a
 receipt labelled "simulated UPI". The Control Room shows Settlement Agent runs.
+
+**Real UPI payment link.** Once both have approved and the karigar's UPI id is saved, the settlement page shows a standard `upi://pay` QR and link with the payee and exact amount filled in. The jeweller pays in GPay, PhonePe or Paytm, then types the UTR from the bank's message. The receipt then says the reference was entered by the jeweller: **SonaSetu cannot see the bank**, so it cannot confirm the money arrived (that needs a payment gateway account such as Razorpay, not built). The simulated button stays for the demo.
 
 ## Work Passport
 
