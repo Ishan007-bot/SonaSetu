@@ -5,7 +5,8 @@ GET  /api/orders/{code}/settlement        the order's live settlement
 GET  /api/settlements?shop_id=            a shop's settlements, newest first
 GET  /api/settlements/{id}                one settlement with both approvals
 POST /api/settlements/{id}/approve        the jeweller's decision in the app ({"decision": "approve"|"reject"})
-POST /api/settlements/{id}/pay            simulated UPI; 409 unless the jeweller and the karigar both approved
+POST /api/settlements/{id}/pay            body {utr?}: simulated reference without a UTR, the bank's UTR with one; 409 unless both approved
+PUT  /api/karigars/{id}/upi               the karigar's UPI id, for the payment link and QR
 The karigar approves by voice (app/channels/karigar.py). Agents have no route to approve or pay.
 """
 from __future__ import annotations
@@ -22,7 +23,7 @@ from sqlalchemy.orm import Session
 
 from app.db import get_session
 from app.domain import settlement as st
-from app.models import Settlement
+from app.models import Karigar, Settlement
 from app.routers.orders import get_order_or_404
 
 router = APIRouter(prefix="/api", tags=["settlements"])
@@ -69,6 +70,10 @@ def one(sid: uuid.UUID, session: Session = Depends(get_session)) -> dict:
     return st.view(session, _get(session, sid))
 
 
+class PayIn(BaseModel):
+    utr: str | None = None
+
+
 class DecisionIn(BaseModel):
     decision: Literal["approve", "reject"]
 
@@ -84,10 +89,27 @@ def approve(sid: uuid.UUID, body: DecisionIn, session: Session = Depends(get_ses
 
 
 @router.post("/settlements/{sid}/pay")
-def pay(sid: uuid.UUID, session: Session = Depends(get_session)) -> dict:
+def pay(sid: uuid.UUID, body: PayIn | None = None, session: Session = Depends(get_session)) -> dict:
     s = _get(session, sid)
     try:
-        st.pay(session, s)
+        st.pay(session, s, utr=body.utr if body else None)
     except st.Blocked as e:
         raise HTTPException(409, str(e)) from e
     return st.view(session, s)
+
+
+class UpiIn(BaseModel):
+    upi_id: str
+
+
+@router.put("/karigars/{kid}/upi")
+def set_upi(kid: uuid.UUID, body: UpiIn, session: Session = Depends(get_session)) -> dict:
+    k = session.get(Karigar, kid)
+    if k is None:
+        raise HTTPException(404, "karigar not found")
+    v = body.upi_id.strip()
+    if not st.valid_vpa(v):
+        raise HTTPException(422, "a UPI id looks like name@bank")
+    k.upi_id = v
+    session.commit()
+    return {"karigar_id": str(k.id), "upi_id": k.upi_id}

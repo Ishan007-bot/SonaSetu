@@ -146,3 +146,22 @@ def test_guard_rejects_changed_amounts_and_accepts_the_order_code():
     assert any("6300.00" in p for p in sa.check(bad, f))
     english = {**good, "reasons": [{**r, "karigar": "Labour paid"} for r in good["reasons"]]}
     assert "karigar text not in the karigar's script" in sa.check(english, f)
+
+
+def test_real_upi_link_and_utr_still_need_both_approvals(api, shop_id, karigar_id, terms):
+    code = _returned(api, shop_id, karigar_id)
+    sid = api.post(f"/api/orders/{code}/settlement").json()["id"]
+    assert api.get(f"/api/settlements/{sid}").json()["pay_to"] is None                  # no UPI id saved yet
+    assert api.put(f"/api/karigars/{karigar_id}/upi", json={"upi_id": "not a vpa"}).status_code == 422
+    assert api.put(f"/api/karigars/{karigar_id}/upi", json={"upi_id": "test.karigar@okbank"}).status_code == 200
+    link = api.get(f"/api/settlements/{sid}").json()["pay_to"]["link"]
+    assert link.startswith("upi://pay?pa=test.karigar%40okbank&pn=") and "&am=6261.46&cu=INR" in link
+    utr = "412345678901"
+    assert api.post(f"/api/settlements/{sid}/pay", json={"utr": utr}).status_code == 409   # no approvals: a UTR cannot skip them
+    api.post(f"/api/settlements/{sid}/approve", json={"decision": "approve"})
+    assert api.post(f"/api/settlements/{sid}/pay", json={"utr": utr}).status_code == 409   # karigar has not said yes
+    api.post(f"/api/karigar-sim/{karigar_id}/inbound", data={"text": "হ্যাঁ", "lang": "bn"})
+    assert api.post(f"/api/settlements/{sid}/pay", json={"utr": "12"}).status_code == 409   # not a UTR
+    paid = api.post(f"/api/settlements/{sid}/pay", json={"utr": utr}).json()
+    assert paid["status"] == "paid" and paid["upi_ref"] == utr and paid["simulated"] is False
+    assert paid["order_status"] == "settled"

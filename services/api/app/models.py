@@ -48,6 +48,7 @@ class Karigar(Base):
     synthetic: Mapped[bool] = mapped_column(default=False, server_default="false")
     user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     workshop_address: Mapped[str | None]
+    upi_id: Mapped[str | None]
     gstin: Mapped[str | None]
     skills: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
     languages: Mapped[list[str] | None] = mapped_column(ARRAY(Text))

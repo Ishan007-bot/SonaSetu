@@ -10,6 +10,7 @@ deduction. No agent tool can approve or pay (build.md 7.3: the gate is enforced 
 """
 from __future__ import annotations
 
+import re
 import secrets
 import uuid
 from datetime import datetime, timezone
@@ -146,8 +147,26 @@ def decide(session: Session, s: Settlement, *, party: str, decision: str, channe
     return s
 
 
-def pay(session: Session, s: Settlement) -> Settlement:
-    """Simulated UPI. Refused unless both parties approved (checked on the approvals themselves)."""
+_VPA = re.compile(r"^[A-Za-z0-9._-]{2,64}@[A-Za-z][A-Za-z0-9]{1,31}$")
+_UTR = re.compile(r"^[A-Za-z0-9]{12,22}$")
+
+
+def valid_vpa(v: str | None) -> bool:
+    return bool(v and _VPA.match(v))
+
+
+def upi_link(s: Settlement, vpa: str, name: str | None, code: str) -> str:
+    """A standard UPI intent link (NPCI): any UPI app opens it with the payee and amount filled in."""
+    from urllib.parse import quote
+    return (f"upi://pay?pa={quote(vpa)}&pn={quote(name or 'Karigar')}&am={s.total_paise / 100:.2f}&cu=INR"
+            f"&tn={quote('SonaSetu ' + code)}")
+
+
+def pay(session: Session, s: Settlement, utr: str | None = None) -> Settlement:
+    """Refused unless both parties approved (checked on the approvals themselves). Without a UTR it is the demo's
+    simulated reference; with the bank's UTR (the jeweller paid through a real UPI app) that UTR is the reference."""
+    if utr is not None and not _UTR.match(utr.strip()):
+        raise Blocked("the UTR is 12 to 22 letters or digits, as in the bank's payment message")
     if s.status == "paid":
         return s
     have = approvals(session, s)
@@ -155,7 +174,7 @@ def pay(session: Session, s: Settlement) -> Settlement:
     if missing or s.status != "approved":
         raise Blocked("cannot pay: waiting for the " + " and the ".join(missing or ["approval"]) + " to approve")
     from app.channels import karigar as channel
-    s.upi_ref = "SIMUPI-" + secrets.token_hex(5).upper()
+    s.upi_ref = utr.strip().upper() if utr else "SIMUPI-" + secrets.token_hex(5).upper()
     s.status, s.paid_at = "paid", _now()
     order = session.get(Order, s.order_id)
     order.status = "settled"
@@ -163,7 +182,7 @@ def pay(session: Session, s: Settlement) -> Settlement:
     channel.tell_paid(session, settlement=s, order=order)
     events.publish_after_commit(session, "settlement.paid", {
         "settlement_id": str(s.id), "order_code": order.code, "shop_id": str(s.shop_id), "upi_ref": s.upi_ref,
-        "total_paise": s.total_paise, "simulated": True})
+        "total_paise": s.total_paise, "simulated": s.upi_ref.startswith("SIMUPI-")})
     session.commit()
     return s
 
@@ -185,7 +204,10 @@ def view(session: Session, s: Settlement) -> dict:
         "approvals": {p: ({"decision": a.decision, "channel": a.channel, "at": a.at.isoformat() if a.at else None,
                            "transcript": (a.evidence or {}).get("transcript")} if (a := have.get(p)) else None)
                       for p in PARTIES},
-        "can_pay": s.status == "approved", "upi_ref": s.upi_ref, "simulated": True,
+        "can_pay": s.status == "approved", "upi_ref": s.upi_ref,
+        "simulated": s.upi_ref is None or s.upi_ref.startswith("SIMUPI-"),
+        "pay_to": ({"upi_id": k.upi_id, "link": upi_link(s, k.upi_id, u.name if u else None, order.code)}
+                   if valid_vpa(k.upi_id) else None),
         "paid_at": s.paid_at.isoformat() if s.paid_at else None,
         "created_at": s.created_at.isoformat() if s.created_at else None,
     }
