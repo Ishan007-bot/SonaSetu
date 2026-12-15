@@ -78,8 +78,9 @@ business deployment:
 - Treat ML and agent metrics as bounded to their labeled synthetic or collected datasets. Scale agreement is
   currently 40% against a 90% target; disagreement routes to manual confirmation. Speech WER is not measured
   because the required human-recorded test corpus is not available.
-- Treat the karigar phone as a simulator. Real WhatsApp Cloud API and production onboarding are not in the current
-  scope.
+- The karigar phone is a simulator by default. A real WhatsApp channel (Meta Cloud API) is built and switched on with
+  `WHATSAPP_ENABLED=true` plus Meta's keys (see "Real WhatsApp" below); it has only been tested against fake Meta
+  responses, not a live Meta account.
 - The Compliance Agent checks each challan when the Order Agent handles its issue or return (`request_challan`), and
   again whenever the jeweller presses **Check** on a challan. With the agent runner off, only **Check** runs it.
 
@@ -425,6 +426,21 @@ run); the order map (GSAP Flip moves a card between columns when its status chan
 works); queued messages; the ledger chain (new blocks drop in, the head hash decrypts, tamper shakes the block and
 draws a red break line, restore). A demo form issues gold to a draft order from the laptop. Admin unlock (the
 `ADMIN_KEY`, kept for the browser session) enables the mode switch and the tamper demo.
+
+## Real WhatsApp
+
+`app/channels/whatsapp.py` and `app/routers/whatsapp.py` put the karigar thread on WhatsApp's Cloud API. The simulator and WhatsApp are two doors onto the same thread, so every agent, guard and approval works the same.
+
+**Set up (about 15 minutes, free test number):**
+1. At developers.facebook.com create an app, add the **WhatsApp** product, and note the test **phone number ID** and a **token**. Add your own phone as a recipient.
+2. In `.env`: `WHATSAPP_ENABLED=true`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_VERIFY_TOKEN` (any secret string you choose), and ideally `WHATSAPP_APP_SECRET` (the app's secret, so every webhook call's signature is checked). Restart the API.
+3. In the Meta dashboard, WhatsApp → Configuration → Webhook: callback URL `https://YOUR-DOMAIN/api/whatsapp/webhook`, the verify token from step 2, and subscribe to **messages**. Meta needs a public HTTPS address, so deploy first.
+4. Register the karigar's number: `PUT /api/whatsapp/karigars/{id}/phone` with `{"phone": "919876543210"}` (a bare 10-digit number is taken as Indian). `GET /api/whatsapp/status` shows whether it is on.
+5. The karigar sends "hi" to the business number first. WhatsApp allows free-form text only within 24 hours of the karigar's last message; outside it Meta refuses (error 131047), which is kept on the message as `meta.wa_error` and never blocks the thread.
+
+**What it does:** every message queued for a karigar is also sent to their phone as text; their texts and voice notes come back through the webhook (a voice note is downloaded and heard by the same speech adapter as the simulator) and go to the same `handle_inbound`. Meta's retries are handled once; the signature is checked when `WHATSAPP_APP_SECRET` is set.
+
+**Not built:** spoken replies (WhatsApp does not play our WAV speech), approved message templates for messages outside the 24-hour window, delivery and read receipts, and a message to unregistered numbers (they are ignored).
 
 ## Karigar simulator
 
