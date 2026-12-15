@@ -35,10 +35,15 @@ export interface ReadResult {
 }
 export interface ChallanBrief { id: string; number: string; date: string; direction: "out" | "back" }
 export interface IssueResult { order_code: string; status: string; entry: LedgerEntry; flags: string[]; duplicate: boolean; challan: ChallanBrief | null }
+export interface ComplianceCheck {
+  ok: boolean; issues: { field: string; problem: string; rule: string }[];
+  reminders: string[]; mode: "live" | "fallback" | "replay"; run_id: string;
+  checked_at?: string;
+}
 export interface Challan extends ChallanBrief {
   shop_id: string; order_id: string; order_code: string; hsn: string | null; description: string | null;
   qty_g: number; value_paise: number; fine_mg: number; ledger_seq: number; missing: string[];
-  job_worker: string | null; job_worker_gstin: string | null; pdf_url: string;
+  job_worker: string | null; job_worker_gstin: string | null; pdf_url: string; compliance: ComplianceCheck | null;
 }
 export interface Party { name: string | null; address: string | null; gstin: string | null; registered: boolean; state_code: string | null; state: string }
 export interface ChallanDetail extends Challan {
@@ -113,6 +118,7 @@ export const api = {
     Object.entries(q).forEach(([k, v]) => v && p.set(k, v));
     return call<Challan[]>(`/api/challans?${p}`);
   },
+  checkChallan: (challanId: string) => call<ComplianceCheck>(`/api/challans/${challanId}/check`, json({})),
   challan: (id: string) => call<ChallanDetail>(`/api/challans/${id}`),
   itc04: (shopId: string, fy: string, period: Itc04Period) => call<Itc04>(`/api/itc04?shop_id=${shopId}&fy=${fy}&period=${period}`),
   itc04Url: (shopId: string, fy: string, period: Itc04Period, table: "zip" | "4" | "5a" = "zip") =>

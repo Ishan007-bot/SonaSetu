@@ -25,6 +25,10 @@ test("compliance page lists challans and exports ITC-04", async ({ page, request
   const rows = page.getByTestId("challan-row");
   await expect(rows.filter({ hasText: "A-1042" })).toHaveCount(2);
   await expect(page.getByTestId("itc04").locator("thead")).toContainText("Challan Number");
+  const firstChallan = rows.first();
+  await firstChallan.scrollIntoViewIfNeeded();
+  await firstChallan.getByRole("button", { name: "Check" }).click();
+  await expect(firstChallan.getByText(/Compliance passed|compliance issue/i)).toBeVisible();
 
   // the zip download is the GSTN-ready export
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("itc04-zip").click()]);

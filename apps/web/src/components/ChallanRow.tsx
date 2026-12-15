@@ -3,6 +3,7 @@
 // it (first render takes a second; later ones come from the server cache).
 import gsap from "gsap";
 import { useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api, type Challan } from "../lib/api";
 import { Icon } from "./Icon";
@@ -19,6 +20,22 @@ export function DirectionChip({ direction }: { direction: string }) {
 export function ChallanRow({ c, showOrder = true }: { c: Challan; showOrder?: boolean }) {
   const line = useRef<HTMLSpanElement>(null);
   const [busy, setBusy] = useState(false);
+  const [checkError, setCheckError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+
+  async function check() {
+    if (busy) return;
+    setBusy(true);
+    setCheckError(null);
+    try {
+      await api.checkChallan(c.id);
+      await queryClient.invalidateQueries({ queryKey: ["challans"] });
+    } catch (error) {
+      setCheckError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   /** Fetch the PDF ourselves so the line tracks the real request, then open it */
   async function open(download: boolean) {
@@ -74,13 +91,23 @@ export function ChallanRow({ c, showOrder = true }: { c: Challan; showOrder?: bo
         {c.missing.length > 0 && (
           <span className="chip bg-warn/20 text-ink" title={c.missing.join(", ")}>Needs: {c.missing.join(", ")}</span>
         )}
+        {c.compliance && (
+          <span className={`chip ${c.compliance.ok ? "bg-ok/15 text-ok" : "bg-warn/20 text-ink"}`}
+            title={c.compliance.issues.map((i) => `${i.field}: ${i.problem}`).join("\n")}>
+            {c.compliance.ok ? "Compliance passed" : `${c.compliance.issues.length} compliance issue${c.compliance.issues.length === 1 ? "" : "s"}`}
+          </span>
+        )}
         <span className="ml-auto flex gap-2">
+          <button className="btn-ghost !min-h-[40px] px-4 text-sm" onClick={check} disabled={busy}>
+            {busy ? "Checking…" : "Check"}
+          </button>
           <button className="btn-ghost !min-h-[40px] px-4 text-sm" onClick={() => open(false)} disabled={busy} aria-label={`View ${c.number}`}>View</button>
           <button className="btn-ink !min-h-[40px] px-4 text-sm" onClick={() => open(true)} disabled={busy} aria-label={`Download ${c.number}`}>
             <Icon name="down" /> PDF
           </button>
         </span>
       </div>
+      {checkError && <p role="alert" className="mt-2 text-sm text-bad">{checkError}</p>}
       <span ref={line} aria-hidden className="invisible absolute inset-x-0 bottom-0 h-1 origin-left bg-gradient-to-r from-gold-deep via-gold to-gold-soft" />
     </article>
   );
