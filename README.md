@@ -80,8 +80,8 @@ business deployment:
   because the required human-recorded test corpus is not available.
 - Treat the karigar phone as a simulator. Real WhatsApp Cloud API and production onboarding are not in the current
   scope.
-- Compliance checks are initiated with **Check** on a challan. Challan creation does not automatically invoke the
-  Compliance Agent.
+- The Compliance Agent checks each challan when the Order Agent handles its issue or return (`request_challan`), and
+  again whenever the jeweller presses **Check** on a challan. With the agent runner off, only **Check** runs it.
 
 Never put production credentials, private signing keys, or personal recording data in source control. Keep
 `.env`, collected data, and generated secrets private.
@@ -315,7 +315,8 @@ because the GST portal was not reachable from here; check them against the offli
 chip, a Vanta WAVES hero with sent / came back / lost bars drawn to scale (GSAP), a Rule 55 check card, ITC-04 Table 4
 / 5A preview with zip and CSV downloads, and the challan list (rows fold in on scroll; opening a PDF draws a progress
 line). Each challan row has a **Check** action. It runs the Compliance Agent on demand; after success, the row shows
-the latest pass/fail status and issue details. Challan creation itself does not trigger an agent run. The seal receipt
+the latest pass/fail status, each issue with its rule, and the reminders. The Order Agent also hands every new
+challan to the Compliance Agent when it handles an issue or a return (`request_challan`, a managed-agent handoff). The seal receipt
 and the order card link to their challans.
 
 **Compliance Agent.** The rules engine builds the facts before calling the model: missing Rule 55 fields, a return
