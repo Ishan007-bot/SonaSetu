@@ -1,65 +1,229 @@
-# SonaSetu
+<div align="center">
 
-Every gram of gold in jewellery job-work, accounted for. Team Clarity · Tech4Bharat 2026 · PS 2.2.
+# ✨ **SonaSetu** ✨
 
-What we build and why: `../plan.md`. How we build it: `../build.md`.
+### *Every gram of gold in jewellery job-work, accounted for.*
 
-## Status
+**Team Clarity · Tech4Bharat 2026 · Problem Statement 2.2 — Jeweltech, Agentic AI**
 
-| Milestone | State |
-|---|---|
-| M1 Repo, compose, DB, units, ledger + verify + tamper | Done |
-| M2 Orders, terms, mass balance, hero order seed | Done |
-| M3 Scale reader A + B + agreement, weigh-in API, manual path | Done (synthetic photos; real photos pending) |
-| M4 Installable app shell, Issue gold (camera + QR check), offline outbox, motion system | Done |
-| M5 Rule 55 delivery challan PDF, ITC-04 Table 4 / 5A export, `/j/compliance` | Done (codes and rates to be confirmed by a CA) |
-| M6 Speech adapter, number normaliser, Voice Intent Agent (Lyzr), `/j/voice` | Done for text (20/20 live Lyzr) and Sarvam speech (20/20 when Sarvam speaks the prompts and hears them back); the recorded-audio acceptance still needs 20 human recordings |
-| M7 Tool API, Order Agent on Lyzr, Control Room trace (`/control`) | Done (live on Lyzr gpt-4o; tool calls relayed by the API until a public URL exists) |
-| M8 Karigar channel: simulator (`/k-sim`), inbound voice notes, confirmations, spoken receipts | Done (live on Lyzr and Sarvam) |
-| M9 Wastage model fit, Wastage Explainer (Lyzr), Receive return screen, order timeline | Done (planted over-loss flagged, neutral explanation live; recall 0.92, precision 0.95 at the p90 rule) |
-| M10 Refiner slip OCR, Slip Reader (Lyzr), allocation, the pour | Done (A-1042 6.5% → 3.1%, unattributed shown, sums exact; slip fields 0.993 on 60 slips, 1.000 on 30 held out) |
-| M11 Settlement, two approvals (app + karigar voice), Settlement Agent (Lyzr), simulated UPI | Done (cannot pay without both approvals: tested in pytest and Playwright) |
-| M12 Work Passport: consent, Ed25519 signing, share QR, public verify page | Done (QR link on a phone shows "Signature valid"; a changed number shows invalid: tested) |
-| M13 Eval harness, metrics in the Control Room and this README | Done (`results.json` drives the Metrics tab and the table below; 6 of 8 targets met, agreement rate missed, WER not measured) |
-| M14 Deploy (Caddy full stack), demo-safe mode (adds rules only), jury-flow Playwright in 3 modes | Done (3 clean runs in a row in each of live, rules only and replay, on the deployed stack; every run under 6 minutes) |
-| P1 onward | Not started |
+![React](https://img.shields.io/badge/React-19-149eca?style=flat-square&logo=react)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178c6?style=flat-square&logo=typescript)
+![FastAPI](https://img.shields.io/badge/API-FastAPI-009688?style=flat-square&logo=fastapi)
+![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL-4169e1?style=flat-square&logo=postgresql)
+![Docker](https://img.shields.io/badge/Deploy-Docker-2496ed?style=flat-square&logo=docker)
 
-## Run it
+</div>
 
-```bash
-cp .env.example .env              # then fill in secrets; set ADMIN_KEY to enable the tamper demo
-docker compose up -d --build db api
-docker compose exec api alembic upgrade head
-docker compose exec api pytest -q            # all tests
-docker compose exec api pytest -q -k ledger  # M1 acceptance
-docker compose exec api python -m data.synth.generate --seed 42   # seeds hero order A-1042
-curl http://localhost:8000/api/orders/A-1042                       # M2 acceptance: wastage_ppt 65
+---
 
-# M3 scale reader
-docker compose exec api python -m ml.scale_ocr.train_7seg          # trains the digit CNN (~10 min, CPU)
-docker compose exec api python -m ml.scale_ocr.make_eval_set       # 100 synthetic photos
-docker compose exec api python -m ml.eval.eval_scale --show-errors # metrics -> ml/eval/results.json
-docker compose exec api python -m ml.scale_ocr.check_segmentation --n 300   # digit-cutting diagnostic
+SonaSetu is a mobile-first job-work tracking prototype for jewellers and karigars. It records gold movements in a
+tamper-evident ledger, supports offline shop-floor workflows, reconciles returns and refiner recoveries, and helps
+people review challans and settlements. AI agents explain and coordinate; deterministic backend code calculates
+weights and money, validates actions, and records the system of record.
+
+**Prototype principle:** AI decides and explains; code computes and records. An agent cannot edit the ledger,
+invent a measurement, approve a settlement, or issue a payment.
+
+
+## 📚 Contents
+
+- [Product at a glance](#-product-at-a-glance)
+- [Current implementation and limitations](#current-implementation-and-limitations)
+- [Architecture](#-architecture)
+- [Quick start](#-quick-start)
+- [Configuration](#configuration)
+- [Applications and workflows](#-applications-and-workflows)
+- [API reference](#api-reference)
+- [Ledger and orders](#ledger-and-orders)
+- [Scale reading and offline issue](#scale-reading-and-offline-issue)
+- [GST challans and compliance](#gst-challans-and-compliance)
+- [Voice and speech](#voice-and-speech)
+- [Agents and Control Room](#agents-and-control-room)
+- [Karigar simulator](#karigar-simulator)
+- [Returns and wastage](#returns-and-wastage)
+- [Refiner and recovery allocation](#refiner-and-recovery-allocation)
+- [Settlements and approvals](#settlements-and-approvals)
+- [Work Passport](#work-passport)
+- [Data, calculations, and integrity](#data-calculations-and-integrity)
+- [Evaluation results](#-evaluation-results)
+- [Testing](#testing)
+- [Deployment and demo operations](#-deployment-and-demo-operations)
+- [Repository map](#repository-map)
+
+## 🌟 Product at a glance
+
+| User | Application surface | Primary tasks |
+|---|---|---|
+| Jeweller / shop staff | Mobile-first PWA | Manage orders, issue gold, record returns, review challans, and approve settlements |
+| Karigar | In-app phone simulator | Confirm a weight, report progress or delay, respond to settlement requests, and view a Work Passport |
+| Refiner | Refiner workspace | Read an assay/recovery slip, review allocation across orders, and confirm the lot |
+| Lender / verifier | Public Passport verification page | Scan a share QR and verify the signed, consent-controlled summary |
+| Demo operator / jury | Control Room | Observe agent runs, tool calls, order status, KPIs, and ledger integrity |
+
+SonaSetu is implemented as one connected prototype: orders and ledger records drive weighing, challans, return
+reconciliation, refiner recovery, settlement approvals, agent activity, and Passport sharing. External integrations
+and evaluation qualifications are documented below alongside the relevant feature rather than as separate delivery
+workstreams.
+
+## Current implementation and limitations
+
+This is a working prototype, not a certified GST product or a production banking/ledger service. Before a live
+business deployment:
+
+- Have a qualified GST professional confirm HSN/SAC codes, rates, challan fields, ITC-04 output and due-date
+  handling. The app provides a review aid and export; it does not file returns.
+- Configure and verify the target environment's database, storage, signing key, Lyzr/Sarvam credentials, domain,
+  TLS and backups. Passing local tests does not certify a separate deployment.
+- Use a CA-approved production process for real payments. The current UPI reference is simulated.
+- Treat ML and agent metrics as bounded to their labeled synthetic or collected datasets. Scale agreement is
+  currently 40% against a 90% target; disagreement routes to manual confirmation. Speech WER is not measured
+  because the required human-recorded test corpus is not available.
+- Treat the karigar phone as a simulator. Real WhatsApp Cloud API and production onboarding are not in the current
+  scope.
+- Compliance checks are initiated with **Check** on a challan. Challan creation does not automatically invoke the
+  Compliance Agent.
+
+Never put production credentials, private signing keys, or personal recording data in source control. Keep
+`.env`, collected data, and generated secrets private.
+
+## 🧩 Architecture
+
+```text
+Jeweller PWA ─┐
+Karigar simulator ─┤
+Refiner workspace ──┼── FastAPI backend ── PostgreSQL
+Passport verifier ──┘         │             Object/blob storage
+                              ├── Scale OCR, slip OCR, speech and wastage services
+                              └── Lyzr agents (optional external reasoning layer)
 ```
 
-# M4 web app (needs Node 22; the API must be running)
-cd apps/web
-npm install
-npm run dev          # http://localhost:5173, /api proxied to :8000
-npm run typecheck && npm test && npm run build
-npm run e2e          # Playwright: offline issue + sync (M4 acceptance) and fake-camera issue
-cd ../..
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS, React Router, TanStack Query, Dexie offline storage,
+  and a custom PWA service worker.
+- **Backend:** FastAPI, Pydantic contracts, SQLAlchemy, PostgreSQL and Alembic migrations.
+- **Domain services:** units, ledger, mass balance, wastage, refiner allocation, GST challans, settlements,
+  approvals and signed Passports.
+- **AI and ML:** Lyzr agents are contract-validated with rule-based fallbacks; scale and slip readers combine
+  computer-vision/OCR with explicit user review; Sarvam provides optional STT/TTS.
+- **Deployment:** Docker Compose; optional full profile adds the built web app and Caddy reverse proxy.
+
+The backend is authoritative. Ledger-changing operations are performed by backend routes and domain code, not by
+LLM output. Agents can use a narrow read/propose tool surface; approval and payment gates are enforced by code.
+
+## 🚀 Quick start
+
+### Requirements
+
+- Docker Desktop (or Docker Engine) with Docker Compose v2.
+- Node.js 22 and npm for the local Vite frontend.
+- Git to clone the repository.
+- Optional: Lyzr API credentials for live agents and a Sarvam API key for hosted speech.
+
+From the `sonasetu` repository directory:
+
+1. Create a local environment file:
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+   Set `ADMIN_KEY` only if you need the demo-only tamper controls. Configure external service keys as needed; an
+   unconfigured Lyzr agent uses a visible fallback mode.
+
+2. Start the database and API, then apply migrations and seed the demo data:
+
+   ```powershell
+   docker compose up -d --build db api
+   docker compose exec api alembic upgrade head
+   docker compose exec api python -m data.synth.generate --seed 42
+   ```
+
+3. Start the frontend in a second terminal:
+
+   ```powershell
+   Set-Location apps/web
+   npm install
+   npm run dev
+   ```
+
+4. Open `http://localhost:5173`. The Vite development server proxies `/api` requests to the API at
+   `http://localhost:8000`. Open the API documentation at `http://localhost:8000/docs`.
+
+Demo sign-in: select **Jeweller**, use any phone number, and enter OTP `246810`.
+
+For the complete Docker-hosted web app and Caddy stack, see [Deployment and demo operations](#deployment-and-demo-operations).
+Do not run the seed against a database containing data you need to preserve; use a fresh demo database.
+
+### Optional model/evaluation commands
+
+Run Python modules inside the API container from `/srv` (the image's working directory):
+
+```powershell
+docker compose exec api python -m ml.scale_ocr.train_7seg
+docker compose exec api python -m ml.scale_ocr.make_eval_set
+docker compose exec api python -m ml.eval.eval_scale --show-errors
+docker compose exec api python -m ml.scale_ocr.check_segmentation --n 300
+```
+
+Training the scale CNN is optional and can take several minutes on CPU. The repository includes the trained model
+artifacts used by the demo. To generate a gallery photo for testing:
+
+```powershell
 docker compose exec api python -m data.synth.issue_photo --code A-1043 --reading 19.907
-                     # renders a scale + order-card photo to data/synth/issue_photos/ for gallery testing
 ```
 
-Demo login: role Jeweller, any phone number, OTP `246810`.
+## Configuration
 
-Run module scripts with `python -m` from `/srv` (the default working directory).
+`.env.example` is the configuration reference. Never commit `.env` or replace its empty secret placeholders with
+real credentials.
 
-API: http://localhost:8000/docs
+| Variable | Purpose | Notes |
+|---|---|---|
+| `DATABASE_URL` | PostgreSQL connection | Compose default targets the `db` service |
+| `STORAGE_DIR` | Persistent photos, audio and generated files | Default is `/data/blobs` inside the API container |
+| `PUBLIC_BASE_URL` | Absolute links in QR codes and messages | Set to the public HTTPS URL in a deployment |
+| `ADMIN_KEY` | Protects demo-only admin/tamper endpoints | Leave empty to disable those controls |
+| `TOOLS_API_KEY` | Protects `/tools/*` endpoints | Use a long random value outside local development |
+| `LYZR_API_KEY`, `LYZR_AGENT_*` | Lyzr account and agent IDs | Provisioned IDs may also be read from `lyzr/agents/ids.json` |
+| `LYZR_TIMEOUT_S` | Lyzr request timeout | External calls can fall back to rules |
+| `SARVAM_API_KEY`, `SPEECH_ENGINE` | Hosted speech-to-text/text-to-speech | Sarvam is optional; the UI has transcript/device fallbacks |
+| `DEMO_SAFE_MODE` | Agent execution mode | `auto`, `fallback`, `replay` or `off`; see below |
+| `PASSPORT_SIGNING_KEY_B64` | Ed25519 Passport signing seed | Generate securely with `python scripts/genkey.py`; changing it invalidates existing shares |
+| `WHATSAPP_*` | Future WhatsApp Cloud API configuration | Real WhatsApp integration is not part of the current demo |
+| `SITE_ADDRESS`, `HTTP_PORT`, `HTTPS_PORT` | Caddy host and listener configuration | For local demo, defaults are `:80`, `80` and `443` |
 
-## M1 endpoints
+### Agent modes
+
+| Mode | Behavior |
+|---|---|
+| `auto` | Call Lyzr when configured; use rule-based fallback when unavailable or invalid |
+| `fallback` | Rules only; no Lyzr call |
+| `replay` | Use a recorded response only for an identical input; otherwise use rules |
+| `off` | Use live calls when configured, without recording responses |
+
+Each agent run reports its mode. Do not describe a fallback or unmatched replay response as a live model answer.
+
+## ✨ Applications and workflows
+
+The feature sections below document screens and HTTP contracts in detail. Key user journeys:
+
+1. **Issue and confirm:** select an order, capture a scale photo and QR, compare two reader outputs, manually confirm
+   if needed, seal the movement, and sync it from the offline outbox.
+2. **Track and return:** follow the order timeline and mass balance; record piece and scrap returns; review wastage
+   against the karigar/process range.
+3. **Review compliance:** inspect challans and ITC-04 preview/export; run the Compliance Agent on a challan with
+   **Check** and review the reported fields and reminders.
+4. **Recover sweepings:** read a refiner slip, review extracted fields and allocation, then confirm a lot to record
+   allocations across eligible orders.
+5. **Settle:** draft a code-calculated settlement, obtain jeweller and karigar approvals, then produce a simulated
+   payment receipt. Payment is unavailable until both parties approve.
+6. **Share a Passport:** choose consent settings, create a time-limited signed share, and verify it publicly by QR.
+
+## API reference
+
+The OpenAPI/Swagger UI is available at `http://localhost:8000/docs` when the API is running. Detailed route
+contracts and feature-specific behavior are listed in the sections below.
+
+## Ledger and orders
 
 | Method | Path | What |
 |---|---|---|
@@ -68,8 +232,6 @@ API: http://localhost:8000/docs
 | GET | `/api/ledger/{shop_id}/verify` | `{ok, head, count}` or `{ok: false, broken_at_seq}` |
 | POST | `/api/control-room/tamper` | demo only, `X-Admin-Key`; quietly edits one entry's weight |
 | POST | `/api/control-room/restore` | demo only; recovers the original weight from the stored hash |
-
-## M2 endpoints
 
 | Method | Path | What |
 |---|---|---|
@@ -83,7 +245,7 @@ API: http://localhost:8000/docs
 
 Processes: `casting`, `filigree`, `stone_setting`, `chain`. Seeded rows carry `synthetic: true`.
 
-## M3 endpoints
+## Scale reading and offline issue
 
 | Method | Path | What |
 |---|---|---|
@@ -99,8 +261,6 @@ reading matches `^\d{1,4}\.\d{2,3}$` and B read exactly the same string; otherwi
 **Real photos.** Put them in `data/collected/scale/` with a `labels.csv`
 (`path,reading,scale_model,box_x,box_y,box_w,box_h`). Training adds them automatically; evaluate with
 `python -m ml.eval.eval_scale --set data/collected/scale --split test` (split by scale model, 70/15/15).
-
-## M4 endpoints
 
 | Method | Path | What |
 |---|---|---|
@@ -131,14 +291,16 @@ ScrollVelocity, SpotlightCard, TiltedCard, GlareHover, StarBorder, Stepper, Anim
 AnimatedContent, Noise), fetched with `npm run bits`. System reduced-motion or the in-app toggle turns it all down.
 `npm run shots` / `npm run shots:app` capture laptop and phone screenshots into `e2e/screens/` (dev server running).
 
-Docker: `docker compose --profile full up -d --build web` serves the built app with nginx on :5173 (Dockerfile written, not yet built here).
+For the Docker-hosted frontend and Caddy entry point, use the full-stack command in
+[Deployment and demo operations](#deployment-and-demo-operations).
 
-## M5 endpoints
+## GST challans and compliance
 
 | Method | Path | What |
 |---|---|---|
-| GET | `/api/challans?shop_id&order_code?&direction?&start?&end?` | delivery challans (made automatically when an ISSUE or RETURN_PIECE entry is sealed); `missing` lists any Rule 55 field still empty |
-| GET | `/api/challans/{id}` | one challan with its frozen payload |
+| GET | `/api/challans?shop_id&order_code?&direction?&start?&end?` | delivery challans (made automatically when an ISSUE or RETURN_PIECE entry is sealed); `missing` lists any Rule 55 field still empty; `compliance` is the latest agent result, if checked |
+| GET | `/api/challans/{id}` | one challan with its frozen payload and latest compliance result, if checked |
+| POST | `/api/challans/{id}/check` | run the Compliance Agent now; returns `ok`, `issues`, `reminders`, `mode`, `run_id` and `checked_at` |
 | GET | `/api/challans/{id}/pdf?download=` | A4 PDF, three copies (consignee / transporter / consigner), QR to the ledger entry |
 | GET | `/api/ledger/{shop_id}/entries/{seq}?hash=` | the entry behind a challan QR and whether the hash matches |
 | GET | `/api/itc04?shop_id&fy=26-27&period=H1\|H2\|FY` | ITC-04 preview: Table 4 (sent out), Table 5A (came back, with losses), totals, due date |
@@ -152,12 +314,27 @@ because the GST portal was not reachable from here; check them against the offli
 **Web:** `/j/compliance` (nav tab "GST") — period picker (FY, Apr–Sep, Oct–Mar, full year) with the ITC-04 due-date
 chip, a Vanta WAVES hero with sent / came back / lost bars drawn to scale (GSAP), a Rule 55 check card, ITC-04 Table 4
 / 5A preview with zip and CSV downloads, and the challan list (rows fold in on scroll; opening a PDF draws a progress
-line). The seal receipt and the order card link to their challans.
+line). Each challan row has a **Check** action. It runs the Compliance Agent on demand; after success, the row shows
+the latest pass/fail status and issue details. Challan creation itself does not trigger an agent run. The seal receipt
+and the order card link to their challans.
 
-**Test bench shop:** end-to-end tests now use "Test Bench Jewellers (e2e)", so the demo shop stays clean. Reset the
-database once before the jury demo (M14) to clear older test orders.
+**Compliance Agent.** The rules engine builds the facts before calling the model: missing Rule 55 fields, a return
+not linked to its original challan (Rule 45), the one-year return deadline (Section 143), and the applicable ITC-04
+due-date reminders. The agent turns those facts into plain-language issues and reminders using the bundled
+[`data/kb/gst_jobwork.md`](data/kb/gst_jobwork.md) knowledge base. A Pydantic output contract and a code guard
+reject unsafe or inconsistent answers; when Lyzr is not configured, fails, or fails validation, the UI receives a
+rule-based response and marks the run mode accordingly. The agent must not invent or fill GSTINs, addresses, HSN
+codes, weights, challan numbers, or other values. This is a compliance aid, not legal advice or a substitute for CA
+review.
 
-## M6 endpoints
+The agent is configured in [`lyzr/agents/compliance.json`](lyzr/agents/compliance.json), provisioned with the
+other agents via `python -m lyzr.provision`, and its ID can be set with `LYZR_AGENT_COMPLIANCE`. Its check history
+is logged as `AgentRun` / `AgentStep` records and appears with the challan result.
+
+**Test bench shop:** end-to-end tests use "Test Bench Jewellers (e2e)" so the demo shop stays clean. Reset the
+database before a jury demo if previous test runs have left test orders behind.
+
+## Voice and speech
 
 | Method | Path | What |
 |---|---|---|
@@ -192,7 +369,7 @@ The Voice Intent Agent runs on `gpt-4o-mini` (JSON mode). Its `user_id` is `sona
 ```bash
 docker compose exec api python -m ml.eval.eval_voice --text           # transcripts in script, through Lyzr
 docker compose exec api python -m ml.eval.eval_voice --text --roman   # the same in roman letters
-docker compose exec api python -m ml.eval.eval_voice --audio          # M6 acceptance: the 20 recorded notes, >= 18/20
+docker compose exec api python -m ml.eval.eval_voice --audio          # score the 20 consented recorded notes
 ```
 
 Held-out text sets (not used to write the rules or the prompt): `--set data/synth/voice_heldout2.json` is the
@@ -207,11 +384,11 @@ Record the 20 notes on `/j/voice` → "Acceptance set" (each speaker ticks conse
 and the four-step pipeline (Heard → Numbers → Agent → Reply) drawn along a gold rail, with the agent mode chip,
 confidence ring, weight readout and the ledger check.
 
-**Rough speech check (not the M6 acceptance):** `docker compose exec api python -m ml.eval.tts_loop` has Sarvam
+**Synthetic speech check:** `docker compose exec api python -m ml.eval.tts_loop` has Sarvam
 speak each of the 20 prompts, hear them back with no language hint, and run the agent. A machine voice is far
 cleaner than a karigar on a phone, so real recordings will score lower.
 
-## M7 endpoints
+## Agents and Control Room
 
 | Method | Path | What |
 |---|---|---|
@@ -248,7 +425,7 @@ works); queued messages; the ledger chain (new blocks drop in, the head hash dec
 draws a red break line, restore). A demo form issues gold to a draft order from the laptop. Admin unlock (the
 `ADMIN_KEY`, kept for the browser session) enables the mode switch and the tamper demo.
 
-## M8 endpoints
+## Karigar simulator
 
 | Method | Path | What |
 |---|---|---|
@@ -281,12 +458,12 @@ chips; a banner while we wait for an answer. On a laptop, Vanta fog behind the p
 the last note step by step on a GSAP rail (heard → understood, with the Lyzr/fallback chip → ledger → spoken reply).
 The order card shows the karigar's confirmation.
 
-## Metrics (plan.md 9)
+## 📊 Evaluation results
 
 <!-- METRICS:START -->
 _Generated by `python -m ml.eval.metrics_table --readme` from `ml/eval/results.json`._
 
-| Metric | Target | Result | | Data | Detail |
+| Metric | Target | Result | Status | Data source | Detail |
 |---|---|---|---|---|---|
 | Scale reading accuracy (with agreement) | ≥ 98% | 100.0% | ✅ | synthetic | 100 photos; 0 wrong readings accepted |
 | Agreement rate (both readers agree) | ≥ 90% | 40.0% | ❌ | synthetic | the other 60.0% go to manual confirmation; reader A 89.0%, reader B 45.0% |
@@ -298,7 +475,7 @@ _Generated by `python -m ml.eval.metrics_table --readme` from `ml/eval/results.j
 | Agent order closure without human rescue | ≥ 90% | 100.0% | ✅ | synthetic | 10 orders (live), injected no-reply / delay / mismatch / OCR fail; median 14 tool calls, 7.8 agent runs per order; code guard completed a skipped step in 5 orders; fallback: 100.0% of 200 |
 <!-- METRICS:END -->
 
-## M14 deploy, demo-safe mode, jury flow
+## 🛠️ Deployment and demo operations
 
 **Deploy (build.md 14).** On a Linux VM (2 vCPU, 4 GB) with Docker:
 
@@ -331,7 +508,7 @@ The test switches the server's mode with the admin toggle (reads `ADMIN_KEY` fro
 
 Most of each run is the refiner slip read (PaddleOCR, 45–110 s on a busy laptop). Replay matches only an identical input, and every test run makes a fresh order (new code, new weights), so in these runs every replay answer came from the rules. That is deliberate: a recorded answer is never reused for different numbers. For the jury, run the demo path once live before judging so its exact inputs are recorded (build.md 12).
 
-## M13 evaluation
+## Evaluation process
 
 Every number in the table above and in the Control Room **Metrics** tab (`/control?tab=metrics`) is read from `ml/eval/results.json`; nothing is typed by hand. All sets are synthetic unless marked "collected by team".
 
@@ -349,7 +526,7 @@ python -m ml.eval.metrics_table --readme   # rewrite the table in this README (r
 - **Honest misses:** scale agreement rate is 40% against a 90% target (reader B is weak; disagreements go to manual confirmation, so no wrong reading is accepted). WER is not measured: there is no recorded audio set yet. Intent accuracy is on typed held-out text, not audio.
 - **API:** `GET /api/control-room/metrics` returns the rows, the agent breakdown and the source file.
 
-## M9 endpoints
+## Returns and wastage
 
 | Method | Path | What |
 |---|---|---|
@@ -390,7 +567,7 @@ the explanation revealed word by word (React Bits ScrollReveal) with a language 
 outside the usual range. The order card adds the same wastage panel and a timeline whose gold rail draws itself as
 you scroll (GSAP ScrollTrigger, in step with Lenis). The Control Room shows Wastage Explainer runs.
 
-## M10 endpoints
+## Refiner and recovery allocation
 
 | Method | Path | What |
 |---|---|---|
@@ -443,7 +620,7 @@ order card, whose unexplained loss counts down (CountUp); the rest drops into "u
 green when it is exact. Recent lots below (AnimatedList). The order timeline shows "Recovered by the refiner"; the
 Control Room shows Slip Reader runs (OCR → Lyzr → guard → allocation.confirm).
 
-## M11 endpoints
+## Settlements and approvals
 
 | Method | Path | What |
 |---|---|---|
@@ -474,7 +651,7 @@ total counts up (CountUp), each line with both reasons, a React Bits Stepper for
 Approve with ClickSpark, Pay locked until both said yes (the page polls for the karigar's voice answer), and a
 receipt labelled "simulated UPI". The Control Room shows Settlement Agent runs.
 
-## M12 endpoints
+## Work Passport
 
 | Method | Path | What |
 |---|---|---|
@@ -501,8 +678,111 @@ three consent switches, audience and validity, "Sign and share" (ClickSpark) and
 audience and expiry, an "Expired" mark when past it, "What was signed", and "Try changing a number", which edits the
 text locally and shows "Signature invalid ✗".
 
-## Rules the code enforces
+## Data, calculations, and integrity
 
+- **Primary records:** shops, users, karigars, agreed terms, orders, ledger entries, photos, confirmations,
+  refiner lots and allocations, wastage parameters, challans, settlements and approvals, agent runs and steps,
+  follow-ups, and Passport consent/share records.
 - Gold is integer milligrams; purity is parts per thousand; fine = gross × purity ÷ 1000, half-even.
-- `ledger_entries` is append-only (Postgres rules turn UPDATE/DELETE into no-ops).
+- `ledger_entries` is append-only; PostgreSQL rules prevent UPDATE/DELETE from changing ledger records.
 - Each shop has its own SHA-256 hash chain; appends are serialised per shop with an advisory lock.
+- Mass balance is calculated in fine milligrams: issued gold is accounted for as returned piece, scrap, recovered
+  share, and unexplained loss. Recovery allocations are capped at each order's observed loss; excess remains
+  unattributed, so allocated plus unattributed recovery equals the lot total.
+- Purity is recorded as **declared** unless an authorized verification is recorded. A photo reader does not infer
+  purity.
+- Scale photo checks retain hashes and capture metadata; reused/invalid photos and missing or mismatched order QR
+  tokens are flagged rather than silently trusted.
+- An agent cannot approve or pay a settlement. Payment is gated on separate jeweller and karigar approvals.
+- Passport shares are signed with Ed25519, expire, and include only consented summary fields (name and skills are
+  always included in the current prototype).
+
+## Testing
+
+Run the API tests from the repository root:
+
+```powershell
+docker compose exec api pytest -q
+```
+
+Run the frontend checks from `apps/web`:
+
+```powershell
+npm run typecheck
+npm test
+npm run build
+npm run e2e
+```
+
+The browser tests require a running API and seeded demo data. The jury-flow test exercises issue, karigar
+confirmation, return, refiner allocation, settlement approvals, simulated payment, and Passport verification. To
+exercise the deployed/full stack in each configured mode:
+
+```powershell
+Set-Location apps/web
+$env:E2E_BASE_URL = "http://localhost:8088"
+$env:E2E_MODE = "live"
+npx playwright test e2e/jury.spec.ts --repeat-each 3
+$env:E2E_MODE = "fallback"
+npx playwright test e2e/jury.spec.ts --repeat-each 3
+$env:E2E_MODE = "replay"
+npx playwright test e2e/jury.spec.ts --repeat-each 3
+```
+
+E2E mode switching requires the demo admin key configured in `.env`. The jury test uses the separate Test Bench
+shop; test data is synthetic and should not be confused with real customer data.
+
+## Repository map
+
+| Path | Contents |
+|---|---|
+| `services/api/app/` | FastAPI application, schemas, domain services, routers, agents, ML adapters and API tests |
+| `services/api/alembic/` | Database migration history |
+| `apps/web/src/` | React PWA routes, components, API client, offline logic and motion components |
+| `apps/web/e2e/` | Playwright acceptance and demo-flow tests |
+| `ml/` | Model training, evaluation harnesses and metric outputs |
+| `data/synth/` | Reproducible synthetic shops, orders, test photos, slips, voice labels and evaluation fixtures |
+| `data/collected/` | Local collected samples; do not commit personal recordings or sensitive data |
+| `data/kb/` | Curated knowledge-base source documents, including GST job-work rules |
+| `lyzr/agents/` | Version-controlled Lyzr agent prompts/configuration and provisioned metadata |
+| `scripts/` | Deployment, backup and signing-key utilities |
+
+---
+
+## 🤝 Contributing
+
+Contributions are welcome! To help improve SonaSetu:
+
+1. Open an issue first for substantial changes so the scope can be discussed.
+2. Fork the repository and create a focused branch:
+
+   ```bash
+   git checkout -b feature/short-description
+   ```
+
+3. Make the change, following the existing conventions. Keep calculations and ledger writes in backend code;
+   never add secrets, real customer records, or recordings without consent.
+4. Run the relevant checks before opening a pull request:
+
+   ```powershell
+   docker compose exec api pytest -q
+   Set-Location apps/web
+   npm run typecheck
+   npm test
+   npm run build
+   ```
+
+5. Commit with a clear message, push your branch, and open a pull request describing the change, tests run, and any
+   configuration or migration requirements.
+
+## 💬 Feedback & suggestions
+
+Found a bug, have an idea, or want to suggest an improvement? Please [open an issue on GitHub](https://github.com/Ishan007-bot/SonaSetu/issues).
+Include the steps to reproduce, expected and actual behavior, and relevant logs or screenshots. **Do not post API
+keys, personal information, private recordings, or production data in an issue.**
+
+<div align="center">
+
+*Thanks for helping make jewellery job-work more transparent and accountable.* ✨
+
+</div>
