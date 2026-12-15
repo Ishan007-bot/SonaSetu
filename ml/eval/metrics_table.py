@@ -82,7 +82,7 @@ def load() -> dict:
 
 def markdown(rs: list[dict]) -> str:
     mark = {"pass": "✅", "fail": "❌", "not_measured": "—"}
-    lines = ["| Metric | Target | Result | | Data | Detail |", "|---|---|---|---|---|---|"]
+    lines = ["| Metric | Target | Result | Status | Data source | Detail |", "|---|---|---|---|---|---|"]
     for r in rs:
         lines.append(f"| {r['metric']} | {r['target']} | {r['value'] or 'not measured'} | {mark[r['status']]} | {r['source']} | {r['detail']} |")
     return "\n".join(lines)
@@ -101,7 +101,7 @@ def main() -> None:
     if START in text:
         text = text[:text.index(START)] + block + text[text.index(END) + len(END):]
     else:
-        text = text.replace("## M9 endpoints", f"## Metrics (plan.md 9)\n\n{block}\n\n## M9 endpoints", 1)
+        text = text.replace("## M9 endpoints", f"## Evaluation results\n\n{block}\n\n## M9 endpoints", 1)
     README.write_text(text, encoding="utf-8")
     print("README metrics table updated")
 
