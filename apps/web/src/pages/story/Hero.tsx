@@ -46,8 +46,7 @@ export function Hero({ appHref }: { appHref: string }) {
   useGSAP(() => {
     const split = SplitText.create(".hero-line", { type: "words", mask: "words" });
     const tl = gsap.timeline({ delay: 0.2 });
-    tl.from(".hero-eyebrow", { y: 16, autoAlpha: 0, duration: 0.6 })
-      .from(split.words, { yPercent: 110, duration: 0.9, stagger: 0.06, ease: "expo.out" }, "-=0.2")
+    tl.from(split.words, { yPercent: 110, duration: 0.9, stagger: 0.06, ease: "expo.out" })
       .fromTo(".strike", { scaleX: 0 }, { scaleX: 1, duration: 0.5, ease: "power2.inOut" }, "+=0.15")
       .to(".struck", { color: "rgba(250,246,238,.35)", duration: 0.3 }, "<")
       .from(".hero-new", { y: 30, autoAlpha: 0, filter: "blur(8px)", duration: 0.8, ease: "expo.out" }, "-=0.1")
@@ -66,9 +65,6 @@ export function Hero({ appHref }: { appHref: string }) {
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(80%_60%_at_20%_40%,rgba(28,24,18,.75),transparent_70%)]" />
         <div className="hero-inner relative mx-auto grid min-h-dvh max-w-7xl items-center gap-12 px-5 pb-24 pt-28 lg:grid-cols-[1.25fr_1fr] lg:px-10">
           <div>
-            <p className="hero-eyebrow inline-flex items-center gap-2 rounded-full border border-gold/30 bg-ink/40 px-4 py-1.5 text-sm text-gold-soft backdrop-blur">
-              <span className="size-2 animate-pulse rounded-full bg-gold" /> Tech4Bharat 2026 · Gold job-work ledger
-            </p>
             <h1 className="mt-6 font-display text-[clamp(2.6rem,6.4vw,5.6rem)] font-semibold leading-[0.98] tracking-tight">
               <span className="hero-line block">Gold leaves the shop</span>
               <span className="hero-line block">on <span className="struck relative inline-block">trust<span className="strike absolute left-[-4%] top-[55%] block h-[0.09em] w-[108%] origin-left rounded bg-gold" /></span>.</span>

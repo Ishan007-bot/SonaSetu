@@ -129,11 +129,10 @@ export function Footer() {
   const cols = [
     { h: "Product", items: [["Jeweller app", "/login"], ["How it works", "#journey"], ["The ledger", "#ledger"]] },
     { h: "Built with", items: [["Lyzr agents", ""], ["Sarvam speech", ""], ["PaddleOCR + our digit model", ""]] },
-    { h: "Team Clarity", items: [["Tech4Bharat 2026 · PS 2.2", ""], ["Bengaluru", ""]] },
   ];
   return (
     <footer className="bg-ink text-cream/70">
-      <div className="mx-auto grid max-w-7xl gap-10 px-5 py-16 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:px-10">
+      <div className="mx-auto grid max-w-7xl gap-10 px-5 py-16 lg:grid-cols-[1.4fr_1fr_1fr] lg:px-10">
         <div>
           <div className="flex items-center gap-3"><Mark className="size-10" /><Wordmark size="text-2xl" /></div>
           <p className="mt-3 max-w-xs">A bridge of trust for gold in job-work, between jewellers, karigars and refiners.</p>
