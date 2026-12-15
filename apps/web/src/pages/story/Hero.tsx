@@ -74,10 +74,10 @@ export function Hero({ appHref }: { appHref: string }) {
               className="mt-6 max-w-xl text-lg text-cream/80" delay={35} animateBy="words" direction="bottom" />
             <div className="hero-cta mt-8 flex flex-wrap items-center gap-3">
               <StarBorder as={Link} to={appHref} color="#F1D9A6" theme="dark" radius={999} thickness={1.5} sparkle
-                backgroundColor="#D9A441" textColor="#1C1812" data-testid="story-open-app">
-                <span className="flex items-center gap-2 px-3 py-1 text-lg font-semibold">Open the jeweller app <Icon name="arrow" /></span>
+                backgroundColor="#D9A441" textColor="#1C1812" className="!h-14 !py-0" data-testid="story-open-app">
+                <span className="flex items-center gap-2 px-3 text-lg font-semibold">Open the jeweller app <Icon name="arrow" /></span>
               </StarBorder>
-              <button className="btn h-14 border border-cream/25 text-cream hover:bg-white/10" onClick={() => jump("journey")}>
+              <button className="btn h-14 border border-cream/25 text-cream hover:bg-white/10 !transition-[background-color]" onClick={() => jump("journey")}>
                 Follow one order
               </button>
             </div>
