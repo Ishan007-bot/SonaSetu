@@ -59,3 +59,41 @@ test("cannot pay without both approvals; both yes -> simulated UPI", async ({ pa
   await page.goto(`/j/orders/${order.code}`);
   await expect(page.getByTestId("open-settlement")).toContainText("SIMUPI-");
 });
+
+
+test("real UPI: QR and link for the karigar's UPI id, paid with the bank's UTR", async ({ page, request }) => {
+  const shops = await (await request.get(`${API}/api/shops`)).json();
+  const shop = shops.find((s: { name: string }) => s.name.startsWith("Test Bench"));
+  const karigar = (await (await request.get(`${API}/api/shops/${shop.id}/karigars`)).json())[0];
+  const order = await (await request.post(`${API}/api/orders`, {
+    data: { shop_id: shop.id, karigar_id: karigar.id, process: "filigree", design: "E2E real upi", pieces: 1 } })).json();
+  const now = () => new Date().toISOString();
+  await request.post(`${API}/api/orders/${order.code}/issue`, { data: {
+    client_uuid: crypto.randomUUID(), client_created_at: now(), gross_mg: 20000, purity_ppt: 916, qr_token_seen: order.qr_token } });
+  await request.post(`${API}/api/orders/${order.code}/return`, { data: {
+    client_uuid: crypto.randomUUID(), client_created_at: now(),
+    piece: { gross_mg: 18600, purity_ppt: 916 }, scrap: { gross_mg: 250, purity_ppt: 916 } } });
+  await request.put(`${API}/api/karigars/${karigar.id}/upi`, { data: { upi_id: "e2e.karigar@okbank" } });
+  const draft = await request.post(`${API}/api/orders/${order.code}/settlement`);
+  const sid = (await (draft.ok() ? draft : await request.get(`${API}/api/orders/${order.code}/settlement`)).json()).id;
+
+  await page.goto("/login");
+  await page.getByTestId("role-jeweller").click();
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByTestId("otp-continue").click();
+  await page.getByTestId("shop-option").filter({ hasText: "Test Bench" }).click();
+  await expect(page.getByTestId("gold-out")).toBeVisible();
+  await page.goto(`/j/settlements/${sid}`);
+  await expect(page.getByTestId("real-upi")).toHaveCount(0);                              // not before both approve
+  await page.getByTestId("approve").click();
+  await request.post(`${API}/api/karigar-sim/${karigar.id}/inbound`, { multipart: { text: "হ্যাঁ", lang: "bn" } });
+  const qr = page.getByTestId("upi-qr");
+  await expect(qr).toBeVisible({ timeout: 20_000 });
+  expect(await qr.getAttribute("data-link")).toMatch(/^upi:\/\/pay\?pa=e2e\.karigar%40okbank&pn=.*&am=6261\.46&cu=INR/);
+  await expect(page.getByTestId("pay-utr")).toBeDisabled();
+  await page.getByTestId("utr-input").fill("412345678901");
+  await page.getByTestId("pay-utr").click();
+  await expect(page.getByTestId("upi-ref")).toHaveText("412345678901");
+  await expect(page.getByTestId("paid-note")).toContainText("cannot see the bank");
+  await page.screenshot({ path: path.join(ROOT, "apps/web/e2e/screens/settlement-real-upi.png"), fullPage: true });
+});

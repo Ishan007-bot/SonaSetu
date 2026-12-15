@@ -5,6 +5,7 @@
 import { useGSAP } from "@gsap/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import gsap from "gsap";
+import { QRCodeSVG } from "qrcode.react";
 import { useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import ClickSpark from "../../components/bits/ClickSpark";
@@ -67,7 +68,10 @@ export default function Settlement() {
   const done = (v: SettlementView) => { qc.setQueryData(["settlement", id], v); qc.invalidateQueries({ queryKey: ["order", v.order_code] }); setErr(null); };
   const fail = (e: unknown) => setErr(e instanceof HttpError ? e.message : "No connection. Try again when online.");
   const decide = useMutation({ mutationFn: (d: "approve" | "reject") => settlements.decide(id, d), onSuccess: done, onError: fail });
-  const pay = useMutation({ mutationFn: () => settlements.pay(id), onSuccess: done, onError: fail });
+  const [utr, setUtr] = useState("");
+  const [vpa, setVpa] = useState("");
+  const pay = useMutation({ mutationFn: (ref?: string) => settlements.pay(id, ref), onSuccess: done, onError: fail });
+  const saveUpi = useMutation({ mutationFn: () => settlements.setUpi(q.data!.karigar.id, vpa.trim()), onSuccess: () => qc.invalidateQueries({ queryKey: ["settlement", id] }), onError: fail });
 
   useGSAP(() => {
     gsap.from(".settle-line", { autoAlpha: 0, y: 18, stagger: 0.08, duration: 0.6, ease: "power3.out" });
@@ -154,19 +158,50 @@ export default function Settlement() {
             </div>
           )}
 
+          {s.can_pay && s.status === "approved" && (
+            <div className="card grid gap-3 p-4" data-testid="real-upi">
+              <p className="label">Pay {kName} with any UPI app</p>
+              {s.pay_to ? (
+                <div className="flex flex-wrap items-center gap-4">
+                  <div className="rounded-xl bg-cream p-3" data-testid="upi-qr" data-link={s.pay_to.link}>
+                    <QRCodeSVG value={s.pay_to.link} size={150} bgColor="#F6EFE2" fgColor="#1C1812" level="M" />
+                  </div>
+                  <div className="min-w-0 flex-1 text-sm text-muted">
+                    <p>Scan with GPay, PhonePe or Paytm, or <a className="underline" href={s.pay_to.link} data-testid="upi-open">open in your UPI app</a>.</p>
+                    <p className="mt-1 break-all">To <span className="font-mono text-ink">{s.pay_to.upi_id}</span> · {rupees(s.total_paise)}</p>
+                    <p className="mt-1">After paying, type the UTR from the bank's message. We cannot see the payment ourselves.</p>
+                  </div>
+                  <div className="flex w-full flex-wrap gap-2">
+                    <input className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-white px-3 font-mono outline-none focus:border-gold" placeholder="UTR (12 to 22 letters or digits)" value={utr}
+                      onChange={(e) => setUtr(e.target.value)} data-testid="utr-input" />
+                    <button className="btn-gold h-12 px-5 disabled:opacity-40" disabled={utr.trim().length < 12 || pay.isPending}
+                      onClick={() => pay.mutate(utr.trim())} data-testid="pay-utr">I have paid</button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  <input className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-white px-3 outline-none focus:border-gold" placeholder={`${kName}'s UPI id, like name@bank`} value={vpa}
+                    onChange={(e) => setVpa(e.target.value)} data-testid="vpa-input" />
+                  <button className="btn-ghost h-12 px-5" disabled={!vpa.includes("@") || saveUpi.isPending}
+                    onClick={() => saveUpi.mutate()} data-testid="vpa-save">Save</button>
+                </div>
+              )}
+            </div>
+          )}
+
           {s.status !== "paid" && s.status !== "rejected" && (
-            <button className="btn-gold h-14 text-lg disabled:cursor-not-allowed disabled:opacity-40" onClick={() => pay.mutate()}
+            <button className={`${s.pay_to ? "btn-ghost" : "btn-gold"} h-14 text-lg disabled:cursor-not-allowed disabled:opacity-40`} onClick={() => pay.mutate(undefined)}
               disabled={!s.can_pay || pay.isPending} data-testid="pay">
-              <Icon name="rupee" /> {s.can_pay ? `Pay ${rupees(s.total_paise)} by UPI (simulated)` : "Pay unlocks when both approve"}
+              <Icon name="rupee" /> {s.can_pay ? `${s.pay_to ? "Or skip: " : ""}Pay ${rupees(s.total_paise)} by UPI (simulated)` : "Pay unlocks when both approve"}
             </button>
           )}
 
           {s.status === "paid" && (
             <div className="paid-receipt rounded-[1.6rem] border-2 border-ok/40 bg-ok/5 p-5" data-testid="paid-receipt">
-              <p className="label !text-ok">Paid · simulated UPI</p>
+              <p className="label !text-ok">{s.simulated ? "Paid · simulated UPI" : "Paid · UPI, reference entered by the jeweller"}</p>
               <p className="mt-1 font-display text-3xl">{rupees(s.total_paise)}</p>
               <p className="mt-1 font-mono text-lg" data-testid="upi-ref">{s.upi_ref}</p>
-              <p className="mt-2 text-sm text-muted">No money moved: this is a demo reference. {kName} has been told by voice.</p>
+              <p className="mt-2 text-sm text-muted" data-testid="paid-note">{s.simulated ? "No money moved: this is a demo reference." : "The UTR is as typed by the jeweller; SonaSetu cannot see the bank."} {kName} has been told by voice.</p>
             </div>
           )}
           {s.status === "rejected" && (

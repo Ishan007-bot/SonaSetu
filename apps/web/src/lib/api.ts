@@ -371,7 +371,7 @@ export interface SettlementView {
   labour_paise: number; gst_paise: number; total_paise: number; karigar_summary: string | null;
   drafted_by: string | null; run_id: string | null;
   approvals: { jeweller: ApprovalView | null; karigar: ApprovalView | null };
-  can_pay: boolean; upi_ref: string | null; simulated: boolean; paid_at: string | null; created_at: string | null;
+  can_pay: boolean; upi_ref: string | null; simulated: boolean; pay_to: { upi_id: string; link: string } | null; paid_at: string | null; created_at: string | null;
 }
 export const settlements = {
   forOrder: async (code: string): Promise<SettlementView | null> => {
@@ -382,7 +382,8 @@ export const settlements = {
   get: (id: string) => call<SettlementView>(`/api/settlements/${id}`),
   list: (shopId: string) => call<SettlementView[]>(`/api/settlements?shop_id=${shopId}`),
   decide: (id: string, decision: "approve" | "reject") => call<SettlementView>(`/api/settlements/${id}/approve`, json({ decision })),
-  pay: (id: string) => call<SettlementView>(`/api/settlements/${id}/pay`, { method: "POST" }),
+  pay: (id: string, utr?: string) => call<SettlementView>(`/api/settlements/${id}/pay`, json({ utr: utr ?? null })),
+  setUpi: (karigarId: string, upi_id: string) => call<{ upi_id: string }>(`/api/karigars/${karigarId}/upi`, { ...json({ upi_id }), method: "PUT" }),
 };
 
 // ---------------------------------------------------------------- M12 work passport
