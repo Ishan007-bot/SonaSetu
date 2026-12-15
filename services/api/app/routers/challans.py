@@ -7,6 +7,7 @@ from fastapi.responses import Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.agents import compliance_agent
 from app.db import get_session
 from app.domain import challan as ch
 from app.domain import itc04
@@ -16,14 +17,14 @@ from app.schemas import ChallanDetailOut, ChallanOut
 router = APIRouter(prefix="/api", tags=["compliance"])
 
 
-def _out(c: Challan, code: str, detail: bool = False):
+def _out(c: Challan, code: str, detail: bool = False, compliance: dict | None = None):
     p = c.payload
     data = dict(
         id=c.id, number=c.number, date=c.date, direction=c.direction, shop_id=c.shop_id, order_id=c.order_id,
         order_code=code, hsn=c.hsn, description=c.description, qty_g=float(c.qty_g), value_paise=c.value_paise,
         fine_mg=p["total_fine_mg"], ledger_seq=p["ledger"]["seq"], missing=ch.missing_fields(p),
         job_worker=p["job_worker"]["name"], job_worker_gstin=p["job_worker"]["gstin"],
-        pdf_url=f"/api/challans/{c.id}/pdf",
+        pdf_url=f"/api/challans/{c.id}/pdf", compliance=compliance,
     )
     return ChallanDetailOut(**data, payload=p) if detail else ChallanOut(**data)
 
@@ -41,7 +42,8 @@ def list_challans(shop_id: uuid.UUID, order_code: str | None = None, direction: 
         q = q.where(Challan.date >= start)
     if end:
         q = q.where(Challan.date <= end)
-    return [_out(c, code) for c, code in session.execute(q)]
+    checks = compliance_agent.latest(session, shop_id)
+    return [_out(c, code, compliance=checks.get(c.number)) for c, code in session.execute(q)]
 
 
 def _get(session: Session, challan_id: uuid.UUID) -> tuple[Challan, str]:
@@ -55,7 +57,14 @@ def _get(session: Session, challan_id: uuid.UUID) -> tuple[Challan, str]:
 @router.get("/challans/{challan_id}", response_model=ChallanDetailOut)
 def get_challan(challan_id: uuid.UUID, session: Session = Depends(get_session)):
     c, code = _get(session, challan_id)
-    return _out(c, code, detail=True)
+    return _out(c, code, detail=True, compliance=compliance_agent.latest(session, c.shop_id).get(c.number))
+
+
+@router.post("/challans/{challan_id}/check")
+def check_challan(challan_id: uuid.UUID, session: Session = Depends(get_session)):
+    """Run the Compliance Agent on this challan now (it also runs when the Order Agent makes a challan)."""
+    c, _code = _get(session, challan_id)
+    return compliance_agent.run(session, c, trigger="jeweller.check")
 
 
 @router.get("/challans/{challan_id}/pdf")

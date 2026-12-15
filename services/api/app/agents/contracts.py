@@ -81,3 +81,16 @@ class SettlementReasons(BaseModel):
     """Settlement Agent (build.md 7.4): one plain reason per line for each party, and a spoken summary."""
     reasons: list[SettlementReason]
     summary_karigar_voice: str
+
+
+class ComplianceIssue(BaseModel):
+    field: str
+    problem: str
+    rule: str
+
+
+class ComplianceCheck(BaseModel):
+    """Compliance Agent (build.md 7.4): missing or inconsistent challan fields and reminders, each citing a rule."""
+    ok: bool
+    issues: list[ComplianceIssue]
+    reminders: list[str]

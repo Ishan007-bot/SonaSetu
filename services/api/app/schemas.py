@@ -229,6 +229,7 @@ class ChallanOut(ChallanBrief):
     job_worker: str | None
     job_worker_gstin: str | None
     pdf_url: str
+    compliance: dict | None = None
 
 
 class ChallanDetailOut(ChallanOut):

@@ -243,9 +243,14 @@ def request_challan(session: Session, run_id, args: dict) -> dict:
     existed = session.scalar(select(Challan).where(Challan.ledger_entry_id == entry.id)) is not None
     c = challans.create_for_entry(session, entry)
     missing = (c.payload or {}).get("missing", [])
-    return {"order_code": o.code, "number": c.number, "date": c.date.isoformat(), "direction": c.direction,
-            "already_existed": existed, "missing_fields": missing,
-            "pdf": f"/api/challans/{c.id}/pdf", "challan_id": str(c.id)}
+    out = {"order_code": o.code, "number": c.number, "date": c.date.isoformat(), "direction": c.direction,
+           "already_existed": existed, "missing_fields": missing,
+           "pdf": f"/api/challans/{c.id}/pdf", "challan_id": str(c.id)}
+    from app.agents import compliance_agent
+    done = compliance_agent.latest(session, c.shop_id).get(c.number)
+    if done is not None:
+        out["compliance"] = {k: done[k] for k in ("ok", "issues", "reminders", "mode", "run_id")}
+    return out
 
 
 def send_message(session: Session, run_id, args: dict) -> dict:
@@ -385,7 +390,7 @@ TOOLS: dict[str, Tool] = {
                               {"order_code": "str", "in_hours": "number", "purpose": "str"}, True),
     "propose_reassignment": Tool(propose_reassignment, "a proposal the jeweller accepts or declines",
                                  {"order_code": "str", "to_karigar_id": "uuid", "reason": "str"}, True),
-    "request_challan": Tool(request_challan, "the Rule 55 challan for the latest movement (code fills it)",
+    "request_challan": Tool(request_challan, "the Rule 55 challan for the latest movement (code fills it); the Compliance Agent checks it",
                             {"order_code": "str", "kind": "ISSUE|RETURN_PIECE"}, True),
     "compute_settlement": Tool(compute_settlement, "settlement lines computed by code (labour, GST, wastage)",
                                {"order_code": "str"}),

@@ -144,7 +144,7 @@ def snapshot(shop_id: uuid.UUID, session: Session = Depends(get_session)):
     if session.get(Shop, shop_id) is None:
         raise HTTPException(status_code=404, detail="shop not found")
     codes = dict(session.execute(select(Order.id, Order.code).where(Order.shop_id == shop_id)).all())
-    runs = list(session.scalars(select(AgentRun).where(AgentRun.shop_id == shop_id)
+    runs = list(session.scalars(select(AgentRun).where(AgentRun.shop_id == shop_id, AgentRun.agent != "compliance")
                                 .order_by(AgentRun.started_at.desc()).limit(15)))
     steps: dict = {}
     if runs:
