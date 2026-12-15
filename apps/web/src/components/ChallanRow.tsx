@@ -108,6 +108,23 @@ export function ChallanRow({ c, showOrder = true }: { c: Challan; showOrder?: bo
         </span>
       </div>
       {checkError && <p role="alert" className="mt-2 text-sm text-bad">{checkError}</p>}
+      {c.compliance && (c.compliance.issues.length > 0 || c.compliance.reminders.length > 0) && (
+        <div className="mt-3 rounded-xl bg-line/40 p-3 text-sm" data-testid="compliance-check" data-ok={String(c.compliance.ok)}>
+          <p className="mb-1 flex items-center gap-2 text-xs text-muted">
+            Compliance Agent · <span data-testid="compliance-mode">{c.compliance.mode === "live" ? "Lyzr live" : c.compliance.mode}</span>
+          </p>
+          {c.compliance.issues.length > 0 && (
+            <ul className="mb-2 grid gap-1" data-testid="compliance-issues">
+              {c.compliance.issues.map((i) => (
+                <li key={i.field}><span className="font-semibold">{i.field}:</span> {i.problem} <span className="text-muted">({i.rule})</span></li>
+              ))}
+            </ul>
+          )}
+          <ul className="grid gap-1 text-muted" data-testid="compliance-reminders">
+            {c.compliance.reminders.map((r) => <li key={r}>{r}</li>)}
+          </ul>
+        </div>
+      )}
       <span ref={line} aria-hidden className="invisible absolute inset-x-0 bottom-0 h-1 origin-left bg-gradient-to-r from-gold-deep via-gold to-gold-soft" />
     </article>
   );

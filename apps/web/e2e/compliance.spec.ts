@@ -29,6 +29,10 @@ test("compliance page lists challans and exports ITC-04", async ({ page, request
   await firstChallan.scrollIntoViewIfNeeded();
   await firstChallan.getByRole("button", { name: "Check" }).click();
   await expect(firstChallan.getByText(/Compliance passed|compliance issue/i)).toBeVisible();
+  // the agent's words: reminders cite their rule from the knowledge base, and the run says which mode answered
+  const detail = firstChallan.getByTestId("compliance-check");
+  await expect(detail.getByTestId("compliance-reminders")).toContainText("ITC04");
+  await expect(detail.getByTestId("compliance-mode")).toHaveText(/Lyzr live|fallback|replay/);
 
   // the zip download is the GSTN-ready export
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("itc04-zip").click()]);
