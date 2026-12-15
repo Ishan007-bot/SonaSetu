@@ -130,7 +130,9 @@ def test_the_agent_decides_and_code_runs_the_tools(api, session, shop_id, kariga
     ])
     seen = []
 
-    def fake_chat(agent_key, message, **kw):
+    def fake_chat(agent_key, message, *, fallback=None, **kw):
+        if agent_key != "order":                        # the Compliance Agent is handed the new challan (M14+)
+            return AgentResult(fallback(message), mode="fallback", latency_ms=1)
         seen.append(message)
         return AgentResult(next(turns), mode="live", latency_ms=5)
     monkeypatch.setattr(lyzr_client, "chat", fake_chat)
@@ -149,6 +151,8 @@ def test_lyzr_failing_mid_run_finishes_on_rules(api, session, shop_id, karigar_i
     calls = {"n": 0}
 
     def flaky(agent_key, message, *, fallback, **kw):
+        if agent_key != "order":
+            return AgentResult(fallback(message), mode="fallback")
         calls["n"] += 1
         if calls["n"] == 1:
             return AgentResult({"tool_calls": [{"tool": "get_order", "args": {}, "why": "read"}], "final": None},
@@ -187,7 +191,7 @@ def test_tool_api_needs_its_key_and_logs_steps(api, session, shop_id, karigar_id
                  json={"run_id": str(run.id), "order_code": o["code"], "in_hours": 24, "purpose": "check"})
     assert r.json()["ok"]
     session.expire_all()
-    assert [s.tool for s in session.scalars(select(AgentStep).where(AgentStep.run_id == run.id))] == \
+    assert [s.tool for s in session.scalars(select(AgentStep).where(AgentStep.run_id == run.id).order_by(AgentStep.id))] == \
         ["get_order", "schedule_followup"]
 
 

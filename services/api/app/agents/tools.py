@@ -248,8 +248,12 @@ def request_challan(session: Session, run_id, args: dict) -> dict:
            "pdf": f"/api/challans/{c.id}/pdf", "challan_id": str(c.id)}
     from app.agents import compliance_agent
     done = compliance_agent.latest(session, c.shop_id).get(c.number)
-    if done is not None:
-        out["compliance"] = {k: done[k] for k in ("ok", "issues", "reminders", "mode", "run_id")}
+    if done is None:
+        # the Order Agent hands the challan to the Compliance Agent (build.md 5.6 and 7.1: a managed agent), once per
+        # challan. Its run commits, so it goes in its own session; it reads only committed ledger rows and this payload.
+        with Session(bind=session.get_bind(), expire_on_commit=False) as own:
+            done = compliance_agent.run(own, c, trigger=f"handoff.{kind}")
+    out["compliance"] = {k: done[k] for k in ("ok", "issues", "reminders", "mode", "run_id")}
     return out
 
 
