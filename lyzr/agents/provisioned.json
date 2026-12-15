@@ -43,5 +43,14 @@
     },
     "provisioned_at": "2026-12-14T12:04:16+00:00",
     "smoke_answer": "{\"reasons\": [{\"code\": \"LABOUR\", \"jeweller\": \"Labour at ₹280.00 per g on 19.000 g of fine gold in the piece: ₹5320.00.\", \"karigar\": \"गहने के 19.000 ग्राम शुद्ध सोने पर ₹280.00 प्रति ग्राम मजदूरी: ₹5320"
+  },
+  "compliance": {
+    "agent_id": "6b20338556bc823e55abcf46",
+    "model": "gpt-4o-mini",
+    "response_format": {
+      "type": "json_object"
+    },
+    "provisioned_at": "2026-12-14T18:21:56+00:00",
+    "smoke_answer": "{\"ok\":false,\"issues\":[{\"field\":\"job worker address\",\"problem\":\"The karigar's workshop address is missing; a delivery challan must name the consignee's address. Add it on the karigar's profile so the n"
   }
 }
