@@ -169,7 +169,7 @@ function Sidebar() {
   const active = useActiveTab();
   const { nav, pill } = useSlidingPill(active, "y");
   return (
-    <aside className="fixed inset-y-0 left-0 z-40 flex w-[17rem] flex-col gap-4 overflow-y-auto overflow-x-hidden bg-ink px-5 py-6 text-cream">
+    <aside data-lenis-prevent className="fixed inset-y-0 left-0 z-40 overscroll-contain flex w-[17rem] flex-col gap-4 overflow-y-auto overflow-x-hidden bg-ink px-5 py-6 text-cream">
       <div aria-hidden className="pointer-events-none absolute -left-24 -top-24 size-72 rounded-full bg-gold/15 blur-3xl" />
       <Link to="/" className="relative flex items-center gap-3">
         <Mark className="size-10" />
